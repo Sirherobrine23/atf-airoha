@@ -1,204 +1,93 @@
-/** @file hal_io.cpp
- *  hal_io.cpp provides functions of register access
- */
-#include "dramc_common.h"
+/* SPDX-License-Identifier: BSD-3-Clause */
+
+#include <lib/mmio.h>
+
 #include "dramc_pi_api.h"
 #include "x_hal_io.h"
-#include "atf_compat.h"
 
-#if 1//REG_ACCESS_PORTING_DGB
-extern U8 RegLogEnable;
+/* The compiled EN7523 interface implements one rank and real MMIO only. */
+#if DUAL_RANK_ENABLE || FOR_DV_SIMULATION
+#error "EN7523 register access supports single-rank hardware only"
 #endif
 
-#if (fcFOR_CHIP_ID == MT8167)
-const U32 arRegBaseAddrList[4] =
-{
-    Channel_A_DRAMC_NAO_BASE_ADDRESS,
-    Channel_A_DRAMC_AO_BASE_ADDRESS,
-    Channel_A_PHY_BASE_ADDRESS, 
-    Channel_B_PHY_BASE_ADDRESS
+#define DRAMC_TOKEN_FIRST	0x20000U
+#define DRAMC_TOKEN_END		0x60000U
+#define DRAMC_TOKEN_SHIFT	16U
+#define DRAMC_TOKEN_OFFSET	0x1fffU
+#define DDRPHY_TOKEN_FIRST	0x40000U
+#define DDRPHY_TOKEN_SECOND	0x50000U
+
+const uint32_t arRegBaseAddrList[4] = {
+	0x1fb22000U,
+	0x1fb24000U,
+	0x1fb28000U,
+	0x1fb26000U,
 };
-#elif (fcFOR_CHIP_ID == EN7523)
-const U32 arRegBaseAddrList[4] =
-{
-   DRAMC_NAO_BASE_ADDRESS,
-   DRAMC_AO_BASE_ADDRESS,
-   DDRPHY_B01_BASE_ADDRESS, 
-   DDRPHY_CMD_BASE_ADDRESS
-};
-#endif
 
 DRAMC_CTX_T *pgCurrDramCtx;
-void SaveCurrDramCtx(DRAMC_CTX_T *p)
+
+void SaveCurrDramCtx(DRAMC_CTX_T *ctx)
 {
-    pgCurrDramCtx = p;
+	pgCurrDramCtx = ctx;
 }
 
-// Translate SW virtual base address to real HW base.
-U32 u4RegBaseAddrTraslate(U32 u4reg_addr)
+uint32_t u4RegBaseAddrTraslate(uint32_t addr)
 {
-	U32 u4Offset = u4reg_addr & 0x1fff;
-	U32 u4RegType = ((u4reg_addr-DRAMC_NAO_BASE_VIRTUAL) >> POS_BANK_NUM) & 0xf;
+	uint32_t bank;
 
-    if (u4reg_addr < DRAMC_NAO_BASE_VIRTUAL || u4reg_addr >= MAX_BASE_VIRTUAL) return u4reg_addr;
+	if ((addr < DRAMC_TOKEN_FIRST) || (addr >= DRAMC_TOKEN_END))
+		return addr;
 
-#if DUAL_RANK_ENABLE //cc add. DDR3 may support DUAL rank.
-    if (u4RegType == 0)
-    {
-        // NAO Register
-        if (u4Offset >= (DRAMC_REG_RK0_DQSOSC_STATUS-DRAMC_NAO_BASE) && u4Offset < (DRAMC_REG_RK1_DQSOSC_STATUS-DRAMC_NAO_BASE))
-        {
-            u4Offset += pgCurrDramCtx->rank * 0x100;
-        }
-    }
-    else if (u4RegType == 1)
-    {
-        // AO Register
-        if (u4Offset >= (DRAMC_REG_RK0_DQSOSC-DRAMC_AO_BASE) && u4Offset < (DRAMC_REG_RK1_DQSOSC-DRAMC_AO_BASE))
-        {
-            u4Offset += pgCurrDramCtx->rank * 0x100;
-        }
-        else if (u4Offset >= (DRAMC_REG_SHURK0_DQSCTL-DRAMC_AO_BASE) && u4Offset < (DRAMC_REG_SHURK1_DQSCTL-DRAMC_AO_BASE))
-        {
-            u4Offset += pgCurrDramCtx->rank * 0x100;
-        }
-    }
-    else
-    {
-        if (u4Offset >= (DDRPHY_SHU1_R0_B0_DQ0-DDRPHY_B01_BASE) && u4Offset < (DDRPHY_SHU1_R1_B0_DQ0-DDRPHY_B01_BASE))
-        {
-            u4Offset += pgCurrDramCtx->rank * 0x100;
-        }      
-        else if (u4Offset >= (DDRPHY_MISC_STBERR_RK0_R-DDRPHY_B01_BASE) && u4Offset < (DDRPHY_MISC_STBERR_RK1_R-DDRPHY_B01_BASE))
-        {
-            u4Offset += pgCurrDramCtx->rank * 0x8; //cc changed from *8 -> *4
-        }
-	   
-    }
-#endif	
-       //mcSHOW_DBG_MSG(("\n[u4RegBaseAddrTraslate]  0x%x => 0x%x(0x%x, 0x%x)", u4reg_addr , (arRegBaseAddrList[u4RegType] +u4Offset), arRegBaseAddrList[u4RegType], u4Offset));
-	return (arRegBaseAddrList[u4RegType] +u4Offset);
+	bank = (addr - DRAMC_TOKEN_FIRST) >> DRAMC_TOKEN_SHIFT;
+	return arRegBaseAddrList[bank] + (addr & DRAMC_TOKEN_OFFSET);
 }
 
-//-------------------------------------------------------------------------
-/** ucDram_Register_Read
- *  DRAM register read (32-bit).
- *  @param  u4reg_addr    register address in 32-bit.
- *  @param  pu4reg_value  Pointer of register read value.
- *  @retval 0: OK, 1: FAIL 
- */
-//-------------------------------------------------------------------------
-// This function need to be porting by BU requirement
-U32 u4Dram_Register_Read(U32 u4reg_addr)
+uint32_t u4Dram_Register_Read(uint32_t addr)
 {
-    U32 u4reg_value;
-    
-    u4reg_addr = u4RegBaseAddrTraslate(u4reg_addr);
-
-#if FOR_DV_SIMULATION
-	u4reg_value = register_read_c(u4reg_addr);
-#else
-    //u4reg_value = (*(volatile unsigned int *)(u4reg_addr));
-    u4reg_value = readl(u4reg_addr);
-#endif
-
-   return u4reg_value;
+	return mmio_read_32(u4RegBaseAddrTraslate(addr));
 }
 
-
-//-------------------------------------------------------------------------
-/** ucDram_Register_Write
- *  DRAM register write (32-bit).
- *  @param  u4reg_addr    register address in 32-bit.
- *  @param  u4reg_value   register write value.
- *  @retval 0: OK, 1: FAIL 
- */
-//-------------------------------------------------------------------------
-
-// This function need to be porting by BU requirement
-U8 ucDram_Register_Write(U32 u4reg_addr, U32 u4reg_value)
+uint8_t ucDram_Register_Write(uint32_t addr, uint32_t value)
 {
-    U8 ucstatus;
-    ucstatus = 0;
+	mmio_write_32(u4RegBaseAddrTraslate(addr), value);
+	return 0U;
+}
 
-    u4reg_addr = u4RegBaseAddrTraslate(u4reg_addr);
+void vIO32Write4BMsk(uint32_t addr, uint32_t value, uint32_t mask)
+{
+	mmio_clrsetbits_32(u4RegBaseAddrTraslate(addr), mask, value & mask);
+}
 
-#if FOR_DV_SIMULATION
-	register_write_c(u4reg_addr, u4reg_value);
-#else
-    //(*(volatile unsigned int *)u4reg_addr) = u4reg_value;// real chip
-    writel(u4reg_value,u4reg_addr);
-    //dsb();		//YMC mark for no define
-#endif
+/* Only virtual PHY tokens request broadcast. Physical addresses stay literal. */
+static void dramc_write_all(uint32_t addr, uint32_t value, uint32_t mask,
+			    int masked)
+{
+	uint32_t first = addr;
+	uint32_t last = addr;
 
-#if REG_ACCESS_PORTING_DGB
-	if(RegLogEnable)
-	{
-		mcSHOW_DBG_MSG(("\n[REG_ACCESS_PORTING_DBG]   ucDramC_Register_Write Reg(0x%X) = 0x%X\n",u4reg_addr,  u4reg_value));
+	if ((addr >= DDRPHY_TOKEN_FIRST) && (addr < DRAMC_TOKEN_END)) {
+		first = DDRPHY_TOKEN_FIRST | (addr & 0xffffU);
+		last = DDRPHY_TOKEN_SECOND | (addr & 0xffffU);
 	}
-#endif
 
-	//print("  *((UINT32P)(%s + 0x%x)) = 0x%x;\n", 
-	//				(u4reg_addr>>12)== 0x10207 ? "DRAMC0_BASE" : ((u4reg_addr>>12)== 0x10211 ? "DDRPHY1_BASE" : ((u4reg_addr>>12)== 0x10212 ? "DDRPHY2_BASE" : "DRAMC_NAO_BASE")), 
-	//				u4reg_addr&0xfff, u4reg_value);
-	//print("*((UINT32P)(0x%x)) = 0x%x; //0x%x\n", u4reg_addr, u4reg_value, u4Dram_Register_Read(u4reg_addr));
-    return ucstatus;
+	for (addr = first; ; addr += 1U << DRAMC_TOKEN_SHIFT) {
+		if (masked != 0) {
+			/* Preserve the legacy raw OR semantics of the _All API. */
+			mmio_clrsetbits_32(u4RegBaseAddrTraslate(addr), mask, value);
+		} else {
+			mmio_write_32(u4RegBaseAddrTraslate(addr), value);
+		}
+		if (addr == last)
+			break;
+	}
 }
 
-void vIO32Write4BMsk(U32 reg32, U32 val32, U32 msk32)
+void vIO32Write4B_All(uint32_t addr, uint32_t value)
 {
-    U32 u4Val;
-    
-    val32 &=msk32;
-    
-    u4Val = u4Dram_Register_Read(reg32);
-    u4Val = ((u4Val &~msk32)|val32);   
-    ucDram_Register_Write(reg32, u4Val);
+	dramc_write_all(addr, value, 0U, 0);
 }
 
-void vIO32Write4B_All(U32 reg32, U32 val32)
+void vIO32Write4BMsk_All(uint32_t addr, uint32_t value, uint32_t mask)
 {
-    U8 ii, u1AllCount = 1;
-    U32 u4RegType = (reg32 & (0xf <<POS_BANK_NUM));
-    
-    if(u4RegType >=DDRPHY_B01_BASE_VIRTUAL)//PHY 
-    {
-        reg32 &= 0xffff;
-        u1AllCount =2;
-        reg32 += DDRPHY_B01_BASE_VIRTUAL;
-    }
-
-	for(ii=0; ii< u1AllCount; ii++)
-	{
-	    vIO32Write4B(reg32+((U32)ii<<POS_BANK_NUM), val32);
-	}   
-
-
-#if 0
-    // debug
-    //mcSHOW_DBG_MSG(("RISCWrite : address %05x data %08x\n", reg32&0x000fffff, val32));
-    //mcSHOW_DBG_MSG(("RISCWrite : address %05x data %08x\n", (reg32+((U32)1<<POS_BANK_NUM))&0x000fffff, val32));
-    //mcSHOW_DBG_MSG(("RISCWrite : address %05x data %08x\n", (reg32+((U32)2<<POS_BANK_NUM))&0x000fffff, val32));
-#endif
-}
-
-void vIO32Write4BMsk_All(U32 reg32, U32 val32, U32 msk32)
-{
-    U32 u4Val;
-    U8 ii, u1AllCount = 1;
-    U32 u4RegType = (reg32 & (0xf <<POS_BANK_NUM));
-
-    if(u4RegType >=DDRPHY_B01_BASE_VIRTUAL)//PHY 
-    {
-        reg32 &= 0xffff;
-        u1AllCount =2;
-        reg32 += DDRPHY_B01_BASE_VIRTUAL;
-    }
-
-    for(ii=0; ii< u1AllCount; ii++)
-    {
-        u4Val = u4Dram_Register_Read(reg32+((U32)ii<<POS_BANK_NUM));    
-        u4Val = ((u4Val &~msk32)|val32);    
-        ucDram_Register_Write(reg32+((U32)ii<<POS_BANK_NUM), u4Val);
-    }
+	dramc_write_all(addr, value, mask, 1);
 }
