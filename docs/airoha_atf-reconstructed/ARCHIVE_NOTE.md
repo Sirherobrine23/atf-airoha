@@ -1,6 +1,6 @@
 # Archived snapshot
 
-This directory is a full snapshot of the
+This directory originated as a snapshot of the
 [`Sirherobrine23/airoha_atf-reconstructed`](https://github.com/Sirherobrine23/airoha_atf-reconstructed)
 repository, preserved here because that repository is being archived.
 
@@ -12,7 +12,13 @@ blobs — including the disassembly-vs-source convergence analysis
 (`reference/`), and the reconstruction history (`README.md`,
 `BUNDLE_MANIFEST.md`, `GITHUB_CROSS.md`, `VENDOR_COMPILER.md`).
 
-The actual buildable, fixed source this project produced lives in
-this repository at `plat/ecnt/common/drivers/ddr_cal/en7523/` — see
-that commit's message for the DRAM write-corruption root cause and
-fix, verified end-to-end on real hardware (TP-Link XX230v v1).
+The duplicate EN7523 vendor GPL source snapshot has since been removed from
+`reference/en7523/gpl-ddr-cal/`. Several copied files carried explicit
+restrictive notices. Binary reconstruction and successful hardware testing
+do not establish a redistribution license.
+
+The buildable EN7523 implementation lives at
+`plat/ecnt/common/drivers/ddr_cal/en7523/`. Its training cores still contain
+restricted source. See `docs/en7523-ddr-provenance.md` for the partial
+replacement status and remaining dependencies. Earlier hardware validation
+of that implementation does not validate subsequent replacement code.

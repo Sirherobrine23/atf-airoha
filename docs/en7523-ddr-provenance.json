@@ -1,0 +1,83 @@
+{
+  "base_commit": "c0db3cdaa54fcbed5d8b782329c06dd2ec6c5bc8",
+  "scope": "EN7523 DDR source inventory only; not a repository-wide license clearance",
+  "files": [
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/atf_compat.h",
+      "original_sha256": "e665b364b218d3bcb70b06d6a4a5ceaf07c7044daf6290478a1e59805996c8f1",
+      "original_lines": 22,
+      "explicit_restrictive_notice": false,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc.c",
+      "original_sha256": "e8e478a6caa6fe21dedf9ff5d535fd0051e11a50238651f1115b81efbf448a0e",
+      "original_lines": 93,
+      "explicit_restrictive_notice": false,
+      "status": "replacement-in-this-patch"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc.h",
+      "original_sha256": "c1bea3e7d9e1e7504648dc409a057ce794435243c6d000b5a0fde474726169cd",
+      "original_lines": 177,
+      "explicit_restrictive_notice": true,
+      "status": "replacement-in-this-patch"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc_common.h",
+      "original_sha256": "3ad3cb3a2b9722a4860a4994f668951c73ceac6f368c2ac1f6805621585c6789",
+      "original_lines": 104,
+      "explicit_restrictive_notice": false,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc_pi_api.h",
+      "original_sha256": "587555d9aeb0aea36dd547b020fd71a2ea76da7916b7e2c79e91264bf0c48882",
+      "original_lines": 831,
+      "explicit_restrictive_notice": false,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc_pi_basic_api.c",
+      "original_sha256": "dfce4441321575adb83dc2b7432502a807a79c07bd282e204955d3960840231e",
+      "original_lines": 5772,
+      "explicit_restrictive_notice": true,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc_pi_calibration_api.c",
+      "original_sha256": "712576f556973b00da72b0f7060e89e82253156309895751a5137f798d5b4dcc",
+      "original_lines": 8074,
+      "explicit_restrictive_notice": true,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc_pi_main.c",
+      "original_sha256": "9869468485f8284264cb75e21a1cef5c2a6b2b2f0f47139794ed4f657812e5b7",
+      "original_lines": 1140,
+      "explicit_restrictive_notice": true,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/dramc_register.h",
+      "original_sha256": "48f2e24e80b916e10e60d01d0303ebd015306d884b44f670bd363d7764c27698",
+      "original_lines": 3743,
+      "explicit_restrictive_notice": false,
+      "status": "not-relicensed-not-replaced"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/hal_io.c",
+      "original_sha256": "dc02e3c8ab0ec51be282a7d616e6c51d91174b35c2399f3af87054cadd64ca84",
+      "original_lines": 204,
+      "explicit_restrictive_notice": false,
+      "status": "replacement-in-this-patch"
+    },
+    {
+      "path": "plat/ecnt/common/drivers/ddr_cal/en7523/x_hal_io.h",
+      "original_sha256": "e4b34e3b5ddf8195dafc7d1d3ba505d4e1402d7fb50367d36de4077648e9f20e",
+      "original_lines": 167,
+      "explicit_restrictive_notice": true,
+      "status": "replacement-in-this-patch"
+    }
+  ]
+}
