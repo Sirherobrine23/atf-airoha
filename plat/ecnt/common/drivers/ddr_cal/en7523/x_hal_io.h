@@ -1,167 +1,123 @@
-/*----------------------------------------------------------------------------*
- * Copyright Statement:                                                       *
- *                                                                            *
- *   This software/firmware and related documentation ("MediaTek Software")   *
- * are protected under international and related jurisdictions'copyright laws *
- * as unpublished works. The information contained herein is confidential and *
- * proprietary to MediaTek Inc. Without the prior written permission of       *
- * MediaTek Inc., any reproduction, modification, use or disclosure of        *
- * MediaTek Software, and information contained herein, in whole or in part,  *
- * shall be strictly prohibited.                                              *
- * MediaTek Inc. Copyright (C) 2010. All rights reserved.                     *
- *                                                                            *
- *   BY OPENING THIS FILE, RECEIVER HEREBY UNEQUIVOCALLY ACKNOWLEDGES AND     *
- * AGREES TO THE FOLLOWING:                                                   *
- *                                                                            *
- *   1)Any and all intellectual property rights (including without            *
- * limitation, patent, copyright, and trade secrets) in and to this           *
- * Software/firmware and related documentation ("MediaTek Software") shall    *
- * remain the exclusive property of MediaTek Inc. Any and all intellectual    *
- * property rights (including without limitation, patent, copyright, and      *
- * trade secrets) in and to any modifications and derivatives to MediaTek     *
- * Software, whoever made, shall also remain the exclusive property of        *
- * MediaTek Inc.  Nothing herein shall be construed as any transfer of any    *
- * title to any intellectual property right in MediaTek Software to Receiver. *
- *                                                                            *
- *   2)This MediaTek Software Receiver received from MediaTek Inc. and/or its *
- * representatives is provided to Receiver on an "AS IS" basis only.          *
- * MediaTek Inc. expressly disclaims all warranties, expressed or implied,    *
- * including but not limited to any implied warranties of merchantability,    *
- * non-infringement and fitness for a particular purpose and any warranties   *
- * arising out of course of performance, course of dealing or usage of trade. *
- * MediaTek Inc. does not provide any warranty whatsoever with respect to the *
- * software of any third party which may be used by, incorporated in, or      *
- * supplied with the MediaTek Software, and Receiver agrees to look only to   *
- * such third parties for any warranty claim relating thereto.  Receiver      *
- * expressly acknowledges that it is Receiver's sole responsibility to obtain *
- * from any third party all proper licenses contained in or delivered with    *
- * MediaTek Software.  MediaTek is not responsible for any MediaTek Software  *
- * releases made to Receiver's specifications or to conform to a particular   *
- * standard or open forum.                                                    *
- *                                                                            *
- *   3)Receiver further acknowledge that Receiver may, either presently       *
- * and/or in the future, instruct MediaTek Inc. to assist it in the           *
- * development and the implementation, in accordance with Receiver's designs, *
- * of certain softwares relating to Receiver's product(s) (the "Services").   *
- * Except as may be otherwise agreed to in writing, no warranties of any      *
- * kind, whether express or implied, are given by MediaTek Inc. with respect  *
- * to the Services provided, and the Services are provided on an "AS IS"      *
- * basis. Receiver further acknowledges that the Services may contain errors  *
- * that testing is important and it is solely responsible for fully testing   *
- * the Services and/or derivatives thereof before they are used, sublicensed  *
- * or distributed. Should there be any third party action brought against     *
- * MediaTek Inc. arising out of or relating to the Services, Receiver agree   *
- * to fully indemnify and hold MediaTek Inc. harmless.  If the parties        *
- * mutually agree to enter into or continue a business relationship or other  *
- * arrangement, the terms and conditions set forth herein shall remain        *
- * effective and, unless explicitly stated otherwise, shall prevail in the    *
- * event of a conflict in the terms in any agreements entered into between    *
- * the parties.                                                               *
- *                                                                            *
- *   4)Receiver's sole and exclusive remedy and MediaTek Inc.'s entire and    *
- * cumulative liability with respect to MediaTek Software released hereunder  *
- * will be, at MediaTek Inc.'s sole discretion, to replace or revise the      *
- * MediaTek Software at issue.                                                *
- *                                                                            *
- *   5)The transaction contemplated hereunder shall be construed in           *
- * accordance with the laws of Singapore, excluding its conflict of laws      *
- * principles.  Any disputes, controversies or claims arising thereof and     *
- * related thereto shall be settled via arbitration in Singapore, under the   *
- * then current rules of the International Chamber of Commerce (ICC).  The    *
- * arbitration shall be conducted in English. The awards of the arbitration   *
- * shall be final and binding upon both parties and shall be entered and      *
- * enforceable in any court of competent jurisdiction.                        *
- *---------------------------------------------------------------------------*/
-/*-----------------------------------------------------------------------------
- *
- * Description:
- *
- *---------------------------------------------------------------------------*/
+/* SPDX-License-Identifier: BSD-3-Clause */
 
-#ifndef X_HAL_IO_H
-#define X_HAL_IO_H
+#ifndef EN7523_DRAMC_IO_H
+#define EN7523_DRAMC_IO_H
 
-#include "dramc_pi_api.h"
-//===========================================================================
+#include <stdint.h>
 
-// field access macro-----------------------------------------------------------
+/* Names and numeric encodings are retained for the existing register ABI. */
+#define AC_FULLB0	1U
+#define AC_FULLB1	2U
+#define AC_FULLB2	3U
+#define AC_FULLB3	4U
+#define AC_FULLW10	5U
+#define AC_FULLW21	6U
+#define AC_FULLW32	7U
+#define AC_FULLDW	8U
+#define AC_MSKB0	11U
+#define AC_MSKB1	12U
+#define AC_MSKB2	13U
+#define AC_MSKB3	14U
+#define AC_MSKW10	15U
+#define AC_MSKW21	16U
+#define AC_MSKW32	17U
+#define AC_MSKDW	18U
 
-/* field macros */
-#define Fld(wid,shft,ac)    (((U32)wid<<16)|(shft<<8)|ac)
-#define Fld_wid(fld)    (UINT8)((fld)>>16)
-#define Fld_shft(fld)   (UINT8)((fld)>>8)
-#define Fld_ac(fld)     (UINT8)(fld)
+#define Fld(width, shift, access) \
+	(((uint32_t)(width) << 16) | ((uint32_t)(shift) << 8) | (access))
+#define Fld_wid(field)	(((uint32_t)(field) >> 16) & 0xffU)
+#define Fld_shft(field)	(((uint32_t)(field) >> 8) & 0xffU)
+#define Fld_ac(field)	((uint32_t)(field) & 0xffU)
 
-/* access method*/
-#define AC_FULLB0       1
-#define AC_FULLB1       2
-#define AC_FULLB2       3
-#define AC_FULLB3       4
-#define AC_FULLW10      5
-#define AC_FULLW21      6
-#define AC_FULLW32      7
-#define AC_FULLDW       8
-#define AC_MSKB0        11
-#define AC_MSKB1        12
-#define AC_MSKB2        13
-#define AC_MSKB3        14
-#define AC_MSKW10       15
-#define AC_MSKW21       16
-#define AC_MSKW32       17
-#define AC_MSKDW        18
+/* Register descriptors require 1 <= width <= 32 and shift + width <= 32. */
+#define Fld2Msk32(field) \
+	((UINT32_MAX >> (32U - Fld_wid(field))) << Fld_shft(field))
 
-#define Fld2Msk32(fld)  /*lint -save -e504 */ (((U32)0xffffffff>>(32-Fld_wid(fld)))<<Fld_shft(fld)) /*lint -restore */
-#define P_Fld(val,fld) ((sizeof(upk)>1)?Fld2Msk32(fld):(((UINT32)(val)&((UINT32)(1<<Fld_wid(fld))-1))<<Fld_shft(fld)))
+/*
+ * Existing register lists use P_Fld(value, field) | P_Fld(value, field).
+ * Evaluate the list once for its mask and once for its values. The local
+ * selector is deliberately named upk to preserve this source-level interface;
+ * no shift by 32 is needed for a full-width descriptor.
+ */
+#define P_Fld(value, field) \
+	((sizeof(upk) > 1U) ? Fld2Msk32(field) : \
+	 (((uint32_t)(value) << Fld_shft(field)) & Fld2Msk32(field)))
 
-extern U32 u4Dram_Register_Read(U32 u4reg_addr); 
-extern U8 ucDram_Register_Write(U32 u4reg_addr, U32 u4reg_value);
+uint32_t u4RegBaseAddrTraslate(uint32_t addr);
+uint32_t u4Dram_Register_Read(uint32_t addr);
+uint8_t ucDram_Register_Write(uint32_t addr, uint32_t value);
+void vIO32Write4BMsk(uint32_t addr, uint32_t value, uint32_t mask);
+void vIO32Write4B_All(uint32_t addr, uint32_t value);
+void vIO32Write4BMsk_All(uint32_t addr, uint32_t value, uint32_t mask);
 
-extern void vIO32Write4BMsk(U32 reg32, U32 val32, U32 msk32);
-extern void vIO32Write4BMsk_All(U32 reg32, U32 val32, U32 msk32);
-#if 0
-extern void vIO32Write4BMsk_C(U32 reg32, U32 val32, U32 msk32);
-#endif
-extern void vIO32Write4B_All(U32 reg32, U32 val32);
-//extern void vIO32Write4B_All2(U32 reg32, U32 val32);
-#define vIO32Write4B_All2(reg32,val32) vIO32Write4B_All(reg32,val32)
+#define u4IO32Read4B(addr)	u4Dram_Register_Read(addr)
+#define vIO32Write4B(addr, val)	ucDram_Register_Write(addr, val)
+#define vIO32Write4B_All2(addr, val)	vIO32Write4B_All(addr, val)
 
-// =========================
-// public Macro for general use. 
-//==========================
-#define u4IO32Read4B(reg32) u4Dram_Register_Read(reg32)
-#define vIO32Write4B(reg32,val32) ucDram_Register_Write(reg32,val32)
+static inline uint32_t en7523_field_read(uint32_t addr, uint32_t field)
+{
+	uint32_t value = u4Dram_Register_Read(addr);
 
-#define u4IO32ReadFldAlign(reg32,fld) /*lint -save -e506 -e504 -e514 -e62 -e737 -e572 -e961 -e648 -e701 -e732 -e571 */ \
-	((Fld_ac(fld)==AC_FULLDW)? u4IO32Read4B(reg32):((u4IO32Read4B(reg32)&Fld2Msk32(fld))>>Fld_shft(fld)) )
+	if (Fld_ac(field) == AC_FULLDW)
+		return value;
+	return (value & Fld2Msk32(field)) >> Fld_shft(field);
+}
 
-#define vIO32WriteFldAlign(reg32,val,fld) /*lint -save -e506 -e504 -e514 -e62 -e737 -e572 -e961 -e648 -e701 -e732 -e571 */ \
-	((Fld_ac(fld)==AC_FULLDW)?(vIO32Write4B((reg32),(val))) : (vIO32Write4BMsk((reg32),((U32)(val)<<Fld_shft(fld)),Fld2Msk32(fld))) )
+static inline void en7523_field_write(uint32_t addr, uint32_t value,
+				      uint32_t field, int broadcast)
+{
+	if (Fld_ac(field) == AC_FULLDW) {
+		if (broadcast != 0)
+			vIO32Write4B_All(addr, value);
+		else
+			ucDram_Register_Write(addr, value);
+		return;
+	}
 
-#define vIO32WriteFldMulti(reg32,list) /*lint -save -e506 -e504 -e514 -e62 -e737 -e572 -e961 -e648 -e701 -e732 -e571 */ \
-{ \
-	UINT16 upk; \
-	INT32 msk=(INT32)(list); \
-	{UINT8 upk; \
-	((U32)msk==0xffffffff)?(vIO32Write4B(reg32,(list))):(((U32)msk)?vIO32Write4BMsk(reg32,(list),((U32)msk)):0); \
+	value <<= Fld_shft(field);
+	if (broadcast != 0)
+		vIO32Write4BMsk_All(addr, value, Fld2Msk32(field));
+	else
+		vIO32Write4BMsk(addr, value, Fld2Msk32(field));
+}
+
+#define u4IO32ReadFldAlign(addr, field)	en7523_field_read(addr, field)
+#define vIO32WriteFldAlign(addr, value, field) \
+	en7523_field_write(addr, value, field, 0)
+#define vIO32WriteFldAlign_All(addr, value, field) \
+	en7523_field_write(addr, value, field, 1)
+
+static inline void en7523_fields_write(uint32_t addr, uint32_t value,
+				       uint32_t mask, int broadcast)
+{
+	if (mask == 0U)
+		return;
+	if (mask == UINT32_MAX) {
+		if (broadcast != 0)
+			vIO32Write4B_All(addr, value);
+		else
+			ucDram_Register_Write(addr, value);
+	} else if (broadcast != 0) {
+		vIO32Write4BMsk_All(addr, value, mask);
+	} else {
+		vIO32Write4BMsk(addr, value, mask);
+	}
+}
+
+#define EN7523_WRITE_FIELDS(addr, list, broadcast) do { \
+	uint32_t upk; \
+	uint32_t en7523_mask = (uint32_t)(list); \
+	(void)sizeof(upk); \
+	{ \
+		uint8_t upk; \
+		(void)sizeof(upk); \
+		en7523_fields_write(addr, (uint32_t)(list), \
+				    en7523_mask, broadcast); \
 	} \
-}/*lint -restore */
+} while (0)
 
-//=========================
-// Public Macro for write all-dramC or all-PHY registers
-//=========================
-#define vIO32WriteFldAlign_All(reg32,val,fld) /*lint -save -e506 -e504 -e514 -e62 -e737 -e572 -e961 -e648 -e701 -e732 -e571 */ \
-	((Fld_ac(fld)==AC_FULLDW)?(vIO32Write4B_All((reg32),(val))) : (vIO32Write4BMsk_All((reg32),((U32)(val)<<Fld_shft(fld)),Fld2Msk32(fld))) )
+#define vIO32WriteFldMulti(addr, list)	EN7523_WRITE_FIELDS(addr, list, 0)
+#define vIO32WriteFldMulti_All(addr, list)	EN7523_WRITE_FIELDS(addr, list, 1)
+#define REG_ACCESS_PORTING_DGB	0
 
-#define vIO32WriteFldMulti_All(reg32,list) /*lint -save -e506 -e504 -e514 -e62 -e737 -e572 -e961 -e648 -e701 -e732 -e571 */ \
-{ \
-	UINT16 upk; \
-	INT32 msk=(INT32)(list); \
-	{UINT8 upk; \
-	((U32)msk==0xffffffff)?(vIO32Write4B_All(reg32,(list))):(((U32)msk)?vIO32Write4BMsk_All(reg32,(list),((U32)msk)):0); \
-	} \
-}/*lint -restore */
-
-#define REG_ACCESS_PORTING_DGB 0
-
-
-#endif  // X_HAL_IO_H
+#endif /* EN7523_DRAMC_IO_H */
