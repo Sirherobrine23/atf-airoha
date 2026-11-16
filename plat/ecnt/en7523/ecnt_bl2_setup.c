@@ -425,7 +425,7 @@ void bl2_plat_preload_setup(void)
 					{
 						// len = XModemReceive(&console, fwu_img_len,
 						// 		    (uint8_t *) (PLAT_ECNT_FIP_BASE - PLAT_ECNT_MV_DATA_SIZE));
-						NOTICE("TRACE: calling XModemReceive\n");
+						/* Keep UART output silent until the XMODEM handshake. */
 						len = XModemReceive(&console, PLAT_ECNT_FIP_MAX_SIZE,
 								    (uint8_t *) PLAT_ECNT_FIP_BASE);
 						NOTICE("TRACE: XModemReceive returned len=%d\n", len);

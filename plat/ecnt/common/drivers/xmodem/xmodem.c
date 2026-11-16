@@ -143,6 +143,8 @@ static long xmodemReceive( int (*write)(unsigned char* buffer, int size) )
 	{
 		// solicit a connection/packet
 		xmodemOut(response);
+		// Ignore command terminators before the first packet.
+wait_for_packet:
 		// wait for start of packet
 		if( (c = xmodemInTime(XMODEM_TIMEOUT_DELAY)) >= 0)
 		{
@@ -170,7 +172,7 @@ static long xmodemReceive( int (*write)(unsigned char* buffer, int size) )
 					return XMODEM_ERROR_REMOTECANCEL;
 				}
 			default:
-				break;
+				goto wait_for_packet;
 			}
 		}
 		else
