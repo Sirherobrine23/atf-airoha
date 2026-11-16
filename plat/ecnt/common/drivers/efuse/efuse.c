@@ -15,6 +15,12 @@
 
 #include <plat_private.h>
 
+/*
+ * The vendor core exports this even in BL21/BL22, where
+ * common/bl_common.h hides it behind TRUSTED_BOARD_BOOT.
+ */
+void dyn_disable_auth(void);
+
 #define EN7523_EFUSE_CTRL	0x1fbf8208U
 #define EN7523_EFUSE_DATA0	0x1fbf8230U
 #define EN7523_EFUSE_DATA1	0x1fbf8234U
