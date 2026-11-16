@@ -684,6 +684,12 @@ else
 		$(sort $(OBJS)) $(LDPATHS) $(LIBWRAPPER) $(LDLIBS) $(BL_LIBS)
 endif
 else
+ifeq ($(1),bl31)
+	$$(Q)$$(LD) -o $$@ $$(TF_LDFLAGS) $$(LDFLAGS) $(BL_LDFLAGS) -Map=$(MAPFILE) \
+		$(addprefix -T ,$(LINKER_SCRIPTS)) --script $(DEFAULT_LINKER_SCRIPT) \
+		$(BUILD_DIR)/build_message.o \
+		$(sort $(OBJS) $(UNOPEN_OBJS)) $(LDPATHS) $(LIBWRAPPER) $(LDLIBS) $(BL_LIBS)
+else
 ifneq ($(TCSUPPORT_BB_FIX_UNOPEN),0)
 	$$(Q)$$(LD) -o $$@ $$(TF_LDFLAGS) $$(LDFLAGS) $(BL_LDFLAGS) -Map=$(MAPFILE) \
 		--script $(LINKERFILE) $(BUILD_DIR)/build_message.o \
@@ -699,6 +705,7 @@ else
 			--script $(LINKERFILE) $(BUILD_DIR)/build_message.o \
 			$(sort $(REBUILD_OBJS) $(UNOPEN_OBJS)) -L$(BUILD_DIR) -lbl2 $(LDPATHS) $(LIBWRAPPER) $(LDLIBS) $(BL_LIBS) ; \
 	fi
+endif
 endif
 endif
 else
