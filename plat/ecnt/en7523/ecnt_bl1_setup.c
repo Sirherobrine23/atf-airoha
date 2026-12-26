@@ -117,6 +117,7 @@ void bl1_early_platform_setup(void)
 {
 	/* Initialize the console to provide early debug support */
 	console_ecnt_register(EN7523_UART0_BASE, &console);
+	console.flags |= CONSOLE_FLAG_TRANSLATE_CRLF;
 	debug_init();
 	efuse_init();
 	if ((debug_flag == 0) && is_asic())

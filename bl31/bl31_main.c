@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2013-2026, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -13,16 +13,23 @@
 #include <bl31/bl31.h>
 #include <bl31/ehf.h>
 #include <common/bl_common.h>
+#include <common/build_message.h>
 #include <common/debug.h>
 #include <common/feat_detect.h>
 #include <common/runtime_svc.h>
+#include <drivers/arm/dsu.h>
+#include <drivers/arm/gic.h>
 #include <drivers/console.h>
-#include <drivers/delay_timer.h>
 #include <lib/bootmarker_capture.h>
+#include <lib/el3_runtime/context_debug.h>
 #include <lib/el3_runtime/context_mgmt.h>
+#include <lib/extensions/pauth.h>
+#include <lib/extensions/rme.h>
 #include <lib/pmf/pmf.h>
 #include <lib/runtime_instr.h>
+#include <lib/xlat_tables/xlat_mmu_helpers.h>
 #include <plat/common/platform.h>
+#include <services/pfdi.h>
 #include <services/std_svc.h>
 
 #if ENABLE_RUNTIME_INSTRUMENTATION
@@ -46,7 +53,7 @@ static int32_t (*bl32_init)(void);
 /*****************************************************************************
  * Function used to initialise RMM if RME is enabled
  *****************************************************************************/
-#if ENABLE_RME
+#if ENABLE_RMM
 static int32_t (*rmm_init)(void);
 #endif
 
@@ -54,7 +61,7 @@ static int32_t (*rmm_init)(void);
  * Variable to indicate whether next image to execute after BL31 is BL33
  * (non-secure & default) or BL32 (secure).
  ******************************************************************************/
-static uint32_t next_image_type = NON_SECURE;
+static uint32_t next_image_type = (uint32_t)NON_SECURE;
 
 #ifdef SUPPORT_UNKNOWN_MPID
 /*
@@ -65,11 +72,13 @@ static uint32_t next_image_type = NON_SECURE;
 volatile uint32_t unsupported_mpid_flag = 1;
 #endif
 
+#if defined(CONFIG_ECNT)
 /* precompiled .o will use uartDisable to toggle verbose output */
 #if LOG_LEVEL >= LOG_LEVEL_INFO
 uint32_t uartDisable = 0;
 #else
 uint32_t uartDisable = 1;
+#endif
 #endif
 
 /*
@@ -90,42 +99,9 @@ uintptr_t get_arm_std_svc_args(unsigned int svc_mask)
 /*******************************************************************************
  * Simple function to initialise all BL31 helper libraries.
  ******************************************************************************/
-void __init bl31_lib_init(void)
+static void __init bl31_lib_init(void)
 {
 	cm_init();
-}
-
-/*******************************************************************************
- * Setup function for BL31.
- ******************************************************************************/
-void bl31_setup(u_register_t arg0, u_register_t arg1, u_register_t arg2,
-		u_register_t arg3)
-{
-	/* Perform early platform-specific setup */
-	bl31_early_platform_setup2(arg0, arg1, arg2, arg3);
-
-	/* Perform late platform-specific setup */
-	bl31_plat_arch_setup();
-	
-#if CTX_INCLUDE_PAUTH_REGS
-	/*
-	 * Assert that the ARMv8.3-PAuth registers are present or an access
-	 * fault will be triggered when they are being saved or restored.
-	 */
-	assert(is_armv8_3_pauth_present());
-#endif /* CTX_INCLUDE_PAUTH_REGS */
-}
-
-void _bl31_debug_delay(void){
-	int i =0;
-
-	for (i=0;i<20;i++){
-		if(i&0x2){
-			printf(" %s, %d, %d\n",__FUNCTION__, __LINE__, i);
-			mdelay(500);
-		}
-	}
-	
 }
 
 /*******************************************************************************
@@ -136,20 +112,36 @@ void _bl31_debug_delay(void){
  * switch to the next exception level. When this function returns, the core will
  * switch to the programmed exception level via an ERET.
  ******************************************************************************/
-void bl31_main(void)
+void __no_pauth bl31_main(u_register_t arg0, u_register_t arg1, u_register_t arg2,
+		u_register_t arg3)
 {
-	/* Init registers that never change for the lifetime of TF-A */
-	cm_manage_extensions_el3();
+	unsigned int core_pos = plat_my_core_pos();
 
-	/* Init per-world context registers for non-secure world */
-	manage_extensions_nonsecure_per_world();
-	NOTICE("BL31: %s\n", version_string);
-	NOTICE("BL31: %s\n", build_message);
+	/* Enable early console if EARLY_CONSOLE flag is enabled */
+	plat_setup_early_console();
+
+	/* Perform early platform-specific setup */
+	bl31_early_platform_setup2(arg0, arg1, arg2, arg3);
+
+	/* Perform late platform-specific setup */
+	bl31_plat_arch_setup();
 
 #if FEATURE_DETECTION
 	/* Detect if features enabled during compilation are supported by PE. */
-	detect_arch_features();
+	detect_arch_features(core_pos);
 #endif /* FEATURE_DETECTION */
+
+	/* Prints context_memory allocated for all the security states */
+	report_ctx_memory_usage();
+
+	/* Init registers that never change for the lifetime of the core. */
+	cm_manage_extensions_el3(core_pos);
+
+	/* Init per-world context registers */
+	cm_manage_extensions_per_world();
+
+	NOTICE("BL31: %s\n", build_version_string);
+	NOTICE("BL31: %s\n", build_message);
 
 #if ENABLE_RUNTIME_INSTRUMENTATION
 	PMF_CAPTURE_TIMESTAMP(bl_svc, BL31_ENTRY, PMF_CACHE_MAINT);
@@ -161,8 +153,23 @@ void bl31_main(void)
 	}
 #endif
 
+#if USE_GIC_DRIVER
+	/*
+	 * Initialize the GIC driver and this core's GIC interface before fully
+	 * setting up the platform. This allows early platform setup to
+	 * configure interrupts.
+	 */
+	gic_init(core_pos);
+	gic_pcpu_init(core_pos);
+	gic_cpuif_enable(core_pos);
+#endif /* USE_GIC_DRIVER */
+
 	/* Perform platform setup in BL31 */
 	bl31_platform_setup();
+
+#if USE_DSU_DRIVER
+	dsu_driver_init(&plat_dsu_data);
+#endif
 
 	/* Initialise helper libraries */
 	bl31_lib_init();
@@ -174,7 +181,6 @@ void bl31_main(void)
 
 	/* Initialize the runtime services e.g. psci. */
 	INFO("BL31: Initializing runtime services\n");
-
 	runtime_svc_init();
 
 	/*
@@ -208,14 +214,14 @@ void bl31_main(void)
 	 * If RME is enabled and init hook is registered, initialize RMM
 	 * in R-EL2.
 	 */
-#if ENABLE_RME
+#if ENABLE_RMM
 	if (rmm_init != NULL) {
 		INFO("BL31: Initializing RMM\n");
 
 		console_flush();
 		int32_t rc = (*rmm_init)();
 
-		if (rc == 0) {
+		if (rc != 0) {
 			WARN("BL31: RMM initialization failed\n");
 		}
 	}
@@ -227,8 +233,6 @@ void bl31_main(void)
 	 */
 	bl31_prepare_next_image_entry();
 
-	console_flush();
-
 	/*
 	 * Perform any platform specific runtime setup prior to cold boot exit
 	 * from BL31
@@ -236,9 +240,54 @@ void bl31_main(void)
 	bl31_plat_runtime_setup();
 
 #if ENABLE_RUNTIME_INSTRUMENTATION
-	PMF_CAPTURE_TIMESTAMP(bl_svc, BL31_EXIT, PMF_CACHE_MAINT);
 	console_flush();
+	PMF_CAPTURE_TIMESTAMP(bl_svc, BL31_EXIT, PMF_CACHE_MAINT);
 #endif
+
+	console_flush();
+	console_switch_state(CONSOLE_FLAG_RUNTIME);
+}
+
+void __no_pauth bl31_warmboot(void)
+{
+	unsigned int core_pos = plat_my_core_pos();
+
+#if FEATURE_DETECTION
+	/* Detect if features enabled during compilation are supported by PE. */
+	detect_arch_features(core_pos);
+#endif /* FEATURE_DETECTION */
+
+	/* Init registers that never change for the lifetime of the core. */
+	cm_manage_extensions_el3(core_pos);
+
+	/*
+	 * At warm boot GPT data structures have already been initialized in RAM
+	 * but the sysregs for this CPU need to be initialized. Note that the GPT
+	 * accesses are controlled attributes in GPCCR and do not depend on the
+	 * SCR_EL3.C bit.
+	 */
+#if ENABLE_FEAT_RME
+	if (is_feat_rme_supported()) {
+		if (rme_gpc_enable() != 0) {
+			panic();
+		}
+	}
+#endif
+
+/* Enable DSU driver for each booting core */
+#if USE_DSU_DRIVER
+	dsu_driver_init(&plat_dsu_data);
+#endif
+
+	psci_warmboot_entrypoint(core_pos);
+
+	/*
+	 * Platform Fault Detection Interface (PFDI) Out-of-Reset (OoR) tests
+	 * are executed on secondary cores. These are triggered by the primary
+	 * core after it finishes runtime initialization, provided the PFDI
+	 * service is enabled and has registered a callback.
+	 */
+	pfdi_enable();
 }
 
 /*******************************************************************************
@@ -255,7 +304,7 @@ void bl31_set_next_image_type(uint32_t security_state)
 	next_image_type = security_state;
 }
 
-uint32_t bl31_get_next_image_type(void)
+static uint32_t bl31_get_next_image_type(void)
 {
 	return next_image_type;
 }
@@ -266,7 +315,7 @@ uint32_t bl31_get_next_image_type(void)
  ******************************************************************************/
 void __init bl31_prepare_next_image_entry(void)
 {
-	entry_point_info_t *next_image_info;
+	const entry_point_info_t *next_image_info;
 	uint32_t image_type;
 
 #if CTX_INCLUDE_AARCH32_REGS
@@ -290,7 +339,7 @@ void __init bl31_prepare_next_image_entry(void)
 	assert(image_type == GET_SECURITY_STATE(next_image_info->h.attr));
 
 	INFO("BL31: Preparing for EL3 exit to %s world\n",
-	     (image_type == SECURE) ? "secure" : "normal");
+		(image_type == SECURE) ? "secure" : "normal");
 	print_entry_point_info(next_image_info);
 	cm_init_my_context(next_image_info);
 
@@ -314,7 +363,7 @@ void bl31_register_bl32_init(int32_t (*func)(void))
 	bl32_init = func;
 }
 
-#if ENABLE_RME
+#if ENABLE_RMM
 /*******************************************************************************
  * This function initializes the pointer to RMM init function. This is expected
  * to be called by the RMMD after it finishes all its initialization

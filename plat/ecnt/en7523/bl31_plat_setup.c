@@ -191,6 +191,7 @@ void bl31_early_platform_setup2(u_register_t arg0, u_register_t arg1,
 	#endif
 	
 	console_ecnt_register(EN7523_UART0_BASE, &console);
+	console.flags |= CONSOLE_FLAG_TRANSLATE_CRLF;
 	debug_init();
 
 	VERBOSE("bl31_setup\n");

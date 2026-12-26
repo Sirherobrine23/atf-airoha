@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2017-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2017-2025, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -15,7 +15,9 @@ MEMORY {
 #if BL2_IN_XIP_MEM
     ROM (rx): ORIGIN = BL2_RO_BASE, LENGTH = BL2_RO_LIMIT - BL2_RO_BASE
     RAM (rwx): ORIGIN = BL2_RW_BASE, LENGTH = BL2_RW_LIMIT - BL2_RW_BASE
+#if defined(CONFIG_ECNT)
     RAM2 (rwx): ORIGIN = BL1_RW2_BASE, LENGTH = BL1_RW2_SIZE
+#endif
 #else /* BL2_IN_XIP_MEM */
     RAM (rwx): ORIGIN = BL2_BASE, LENGTH = BL2_LIMIT - BL2_BASE
 #endif /* BL2_IN_XIP_MEM */
@@ -55,7 +57,16 @@ SECTIONS {
 #endif
 
 #if SEPARATE_CODE_AND_RODATA
+
+/* If platform didn't override BL2_TEXT_RESIDENT_LIMIT then set to 4K */
+#ifndef BL2_TEXT_RESIDENT_LIMIT
+#define BL2_TEXT_RESIDENT_LIMIT		U(0x1000)
+#endif
+
     .text . : {
+        ASSERT(. == ALIGN(PAGE_SIZE),
+        ".text address is not aligned on a page boundary.");
+
         __TEXT_START__ = .;
         __TEXT_RESIDENT_START__ = .;
 
@@ -86,10 +97,14 @@ SECTIONS {
         __RODATA_END__ = .;
     } >ROM
 
-    ASSERT(__TEXT_RESIDENT_END__ - __TEXT_RESIDENT_START__ <= PAGE_SIZE,
+    ASSERT(__TEXT_RESIDENT_END__ - __TEXT_RESIDENT_START__ <=
+	BL2_TEXT_RESIDENT_LIMIT,
         "Resident part of BL2 has exceeded its limit.")
 #else /* SEPARATE_CODE_AND_RODATA */
     .ro . : {
+        ASSERT(. == ALIGN(PAGE_SIZE),
+        ".ro address is not aligned on a page boundary.");
+
         __RO_START__ = .;
         __TEXT_RESIDENT_START__ = .;
 
@@ -118,8 +133,11 @@ SECTIONS {
     } >ROM
 #endif /* SEPARATE_CODE_AND_RODATA */
 
+/* BL1 will have done this if it's built */
+#if RESET_TO_BL2
     ASSERT(__CPU_OPS_END__ > __CPU_OPS_START__,
         "cpu_ops not defined for this platform.")
+#endif
 
 #if BL2_IN_XIP_MEM
     ROM_REGION_END = .;
@@ -148,7 +166,11 @@ SECTIONS {
 
     STACK_SECTION >RAM_NOLOAD
     BSS_SECTION >RAM_NOLOAD
+#if defined(CONFIG_ECNT) && BL2_IN_XIP_MEM
     XLAT_TABLE_SECTION >RAM2
+#else
+    XLAT_TABLE_SECTION >RAM_NOLOAD
+#endif
 
 #if SEPARATE_BL2_NOLOAD_REGION
     __BL2_NOLOAD_END__ = .;

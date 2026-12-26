@@ -185,11 +185,12 @@ meminfo_t *bl2_plat_sec_mem_layout(void)
 /*******************************************************************************
  * Perform any BL2 specific platform actions.
  ******************************************************************************/
-void bl2_el3_early_platform_setup(u_register_t arg1, u_register_t arg2,
+void bl2_early_platform_setup2(u_register_t arg1, u_register_t arg2,
 			u_register_t arg3, u_register_t arg4)
 {
 	/* Initialize the console to provide early debug support */
 	console_ecnt_register(EN7523_UART0_BASE, &console);
+	console.flags |= CONSOLE_FLAG_TRANSLATE_CRLF;
 #ifdef IMAGE_BL21
 
 	unsigned int i = 0;
@@ -254,7 +255,7 @@ void bl2_el3_plat_arch_setup_optimize(void)
 }
 #endif
 
-void bl2_el3_plat_arch_setup(void)
+void bl2_plat_arch_setup(void)
 {
 #ifdef TCSUPPORT_BL2_OPTIMIZATION
 	bl2_el3_plat_arch_setup_optimize();
@@ -281,7 +282,7 @@ void bl2_el3_plat_arch_setup(void)
 
 }
 
-void bl2_el3_plat_prepare_exit(void)
+void bl2_plat_prepare_exit(void)
 {
 	jumparch64(BL33_BASE, 0, 0, TZRAM_BASE);
 	panic();

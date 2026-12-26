@@ -171,7 +171,7 @@ void plat_power_domain_off_check(unsigned long cpu_id)
 	}
 }
 
-static void __dead2 plat_power_domain_down_wfi(const psci_power_state_t *state)
+static void plat_power_domain_down(const psci_power_state_t *state)
 {
 	unsigned long mpidr = read_mpidr_el1();
 	unsigned long cpu_id = 0;
@@ -187,8 +187,6 @@ static void __dead2 plat_power_domain_down_wfi(const psci_power_state_t *state)
 #endif
 
 	check_flag[cpu_id] = 1;
-
-	psci_power_down_wfi();
 }
 
 static void plat_power_domain_off(const psci_power_state_t *state)
@@ -365,7 +363,7 @@ static const plat_psci_ops_t plat_plat_pm_ops = {
 	.pwr_domain_on					= plat_power_domain_on,
 	.pwr_domain_on_finish			= plat_power_domain_on_finish,
 	.pwr_domain_off					= plat_power_domain_off,
-	.pwr_domain_pwr_down_wfi		= plat_power_domain_down_wfi,
+	.pwr_domain_pwr_down			= plat_power_domain_down,
 	.system_off						= plat_system_off,
 	.system_reset					= plat_system_reset,
 };

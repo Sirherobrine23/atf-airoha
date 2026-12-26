@@ -1,12 +1,13 @@
 /*
- * Copyright (c) 2016-2023, ARM Limited and Contributors. All rights reserved.
+ * Copyright (c) 2016-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
-#ifndef _MSC_VER
+#ifdef __linux__
 #include <sys/mount.h>
 #endif
+
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -509,6 +510,7 @@ static int info_cmd(int argc, char *argv[])
 #if defined(CONFIG_ECNT)
 		printf(" flag==0x%llX,", (unsigned long long)image->toc_e.flags);
 #endif
+
 		/*
 		 * Omit this informative code portion for:
 		 * Visual Studio missing SHA256.

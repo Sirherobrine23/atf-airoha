@@ -14,6 +14,8 @@
 	.globl	plat_crash_console_init
 	.globl	plat_crash_console_putc
 	.globl	plat_crash_console_flush
+	.globl	ca53_disable_flush_caches
+	.globl	ca53_enable_icache
 
 	/* -----------------------------------------------------
 	 * void plat_secondary_cold_boot_setup (void);
@@ -85,3 +87,29 @@ endfunc plat_crash_console_putc
 func plat_crash_console_flush
 	b	console_core_flush
 endfunc plat_crash_console_flush
+
+func ca53_enable_icache
+	mrs	x1, sctlr_el3
+	orr	x1, x1, #SCTLR_I_BIT
+	msr	sctlr_el3, x1
+	isb
+	ret
+endfunc ca53_enable_icache
+
+func ca53_disable_flush_caches
+	mov	x18, x30
+
+	mrs	x1, sctlr_el3
+	bic	x1, x1, #SCTLR_I_BIT
+	bic	x1, x1, #SCTLR_C_BIT
+	msr	sctlr_el3, x1
+	isb
+
+	mov	x0, #DCCISW
+	bl	dcsw_op_level1
+	mov	x0, #DCCISW
+	bl	dcsw_op_level2
+
+	mov	x30, x18
+	ret
+endfunc ca53_disable_flush_caches

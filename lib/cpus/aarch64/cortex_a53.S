@@ -1,7 +1,11 @@
 /*
- * Copyright (c) 2014-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2014-2026, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * TRM: https://support.arm.com/documentation/ddi0500/latest
+ * SDEN: https://support.arm.com/documentation/epm048406/latest
+ * MinRevision: r0p0
  */
 #include <arch.h>
 #include <asm_macros.S>
@@ -12,74 +16,7 @@
 #include <plat_macros.S>
 #include <lib/cpus/errata.h>
 
-/* !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
- * [START] copied from atf2.1 
- * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
- */
-	.globl ca53_disable_flush_caches
-	.globl ca53_enable_icache
-
-/* ---------------------------------------------
- * Enable L1 I-caches.
- * ---------------------------------------------
- */
-func ca53_enable_icache
-	mrs	x1, sctlr_el3
-	orr	x1, x1, #SCTLR_I_BIT
-	msr	sctlr_el3, x1
-	isb
-	ret
-endfunc ca53_enable_icache
-
-/* ---------------------------------------------
- * Disable L1 I/D caches and unified L2 cache.
- * ---------------------------------------------
- */
-func cortex_a53_disable_caches
-	mrs	x1, sctlr_el3
-	bic	x1, x1, #SCTLR_I_BIT
-	bic	x1, x1, #SCTLR_C_BIT
-	msr	sctlr_el3, x1
-	isb
-	ret
-endfunc cortex_a53_disable_caches
-
-func ca53_disable_flush_caches
-	mov	x18, x30
-
-/* ---------------------------------------------
- * Disable L1 I/D caches and unified L2 cache.
- * ---------------------------------------------
- */
-	bl	cortex_a53_disable_caches
-
-/* ---------------------------------------------
- * Flush L1/L2 d-caches by set/way.
- * ---------------------------------------------
- */
-	mov	x0, #DCCISW
-	bl	dcsw_op_level1
-	mov	x0, #DCCISW
-	bl	dcsw_op_level2
-
-	mov	x30, x18
-	ret
-endfunc ca53_disable_flush_caches
-
-/* !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
- * [END] copied from atf2.1 
- * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
- */
-
-	/* ---------------------------------------------
-	 * Disable L1 data cache and unified L2 cache
-	 * ---------------------------------------------
-	 */
-func cortex_a53_disable_dcache
-	sysreg_bit_clear sctlr_el3, SCTLR_C_BIT
-	isb
-	ret
-endfunc cortex_a53_disable_dcache
+cpu_reset_prologue cortex_a53
 
 	/* ---------------------------------------------
 	 * Disable intra-cluster coherency
@@ -95,12 +32,12 @@ endfunc cortex_a53_disable_smp
 /* Due to the nature of the errata it is applied unconditionally when chosen */
 check_erratum_ls cortex_a53, ERRATUM(819472), CPU_REV(0, 1)
 /* erratum workaround is interleaved with generic code */
-add_erratum_entry cortex_a53, ERRATUM(819472), ERRATUM_ALWAYS_CHOSEN, NO_APPLY_AT_RESET
+add_erratum_entry cortex_a53, ERRATUM(819472), ERRATUM_ALWAYS_CHOSEN
 
 /* Due to the nature of the errata it is applied unconditionally when chosen */
 check_erratum_ls cortex_a53, ERRATUM(824069), CPU_REV(0, 2)
 /* erratum workaround is interleaved with generic code */
-add_erratum_entry cortex_a53, ERRATUM(824069), ERRATUM_ALWAYS_CHOSEN, NO_APPLY_AT_RESET
+add_erratum_entry cortex_a53, ERRATUM(824069), ERRATUM_ALWAYS_CHOSEN
 
 workaround_reset_start cortex_a53, ERRATUM(826319), ERRATA_A53_826319
 	mrs	x1, CORTEX_A53_L2ACTLR_EL1
@@ -114,7 +51,7 @@ check_erratum_ls cortex_a53, ERRATUM(826319), CPU_REV(0, 2)
 /* Due to the nature of the errata it is applied unconditionally when chosen */
 check_erratum_ls cortex_a53, ERRATUM(827319), CPU_REV(0, 2)
 /* erratum workaround is interleaved with generic code */
-add_erratum_entry cortex_a53, ERRATUM(827319), ERRATUM_ALWAYS_CHOSEN, NO_APPLY_AT_RESET
+add_erratum_entry cortex_a53, ERRATUM(827319), ERRATUM_ALWAYS_CHOSEN
 
 check_erratum_custom_start cortex_a53, ERRATUM(835769)
 	cmp	x0, CPU_REV(0, 4)
@@ -137,7 +74,7 @@ exit_check_errata_835769:
 check_erratum_custom_end cortex_a53, ERRATUM(835769)
 
 /* workaround at build time */
-add_erratum_entry cortex_a53, ERRATUM(835769), ERRATA_A53_835769, NO_APPLY_AT_RESET
+add_erratum_entry cortex_a53, ERRATUM(835769), ERRATA_A53_835769
 
 	/*
 	 * Disable the cache non-temporal hint.
@@ -173,7 +110,7 @@ exit_check_errata_843419:
 check_erratum_custom_end cortex_a53, ERRATUM(843419)
 
 /* workaround at build time */
-add_erratum_entry cortex_a53, ERRATUM(843419), ERRATA_A53_843419, NO_APPLY_AT_RESET
+add_erratum_entry cortex_a53, ERRATUM(843419), ERRATA_A53_843419
 
 	/*
 	 * Earlier revisions of the core are affected as well, but don't
@@ -190,7 +127,7 @@ check_erratum_hs cortex_a53, ERRATUM(855873), CPU_REV(0, 3)
 check_erratum_chosen cortex_a53, ERRATUM(1530924), ERRATA_A53_1530924
 
 /* erratum has no workaround in the cpu. Generic code must take care */
-add_erratum_entry cortex_a53, ERRATUM(1530924), ERRATA_A53_1530924, NO_APPLY_AT_RESET
+add_erratum_entry cortex_a53, ERRATUM(1530924), ERRATA_A53_1530924
 
 cpu_reset_func_start cortex_a53
 	/* Enable the SMP bit. */
@@ -199,12 +136,6 @@ cpu_reset_func_end cortex_a53
 
 func cortex_a53_core_pwr_dwn
 	mov	x18, x30
-
-	/* ---------------------------------------------
-	 * Turn off caches.
-	 * ---------------------------------------------
-	 */
-	bl	cortex_a53_disable_dcache
 
 	/* ---------------------------------------------
 	 * Flush L1 caches.
@@ -223,12 +154,6 @@ endfunc cortex_a53_core_pwr_dwn
 
 func cortex_a53_cluster_pwr_dwn
 	mov	x18, x30
-
-	/* ---------------------------------------------
-	 * Turn off caches.
-	 * ---------------------------------------------
-	 */
-	bl	cortex_a53_disable_dcache
 
 	/* ---------------------------------------------
 	 * Flush L1 caches.
@@ -258,30 +183,6 @@ func cortex_a53_cluster_pwr_dwn
 	b	cortex_a53_disable_smp
 endfunc cortex_a53_cluster_pwr_dwn
 
-errata_report_shim cortex_a53
-
-	/* ---------------------------------------------
-	 * This function provides cortex_a53 specific
-	 * register information for crash reporting.
-	 * It needs to return with x6 pointing to
-	 * a list of register names in ascii and
-	 * x8 - x15 having values of registers to be
-	 * reported.
-	 * ---------------------------------------------
-	 */
-.section .rodata.cortex_a53_regs, "aS"
-cortex_a53_regs:  /* The ascii list of register names to be reported */
-	.asciz	"cpuectlr_el1", "cpumerrsr_el1", "l2merrsr_el1", \
-		"cpuactlr_el1", ""
-
-func cortex_a53_cpu_reg_dump
-	adr	x6, cortex_a53_regs
-	mrs	x8, CORTEX_A53_ECTLR_EL1
-	mrs	x9, CORTEX_A53_MERRSR_EL1
-	mrs	x10, CORTEX_A53_L2MERRSR_EL1
-	mrs	x11, CORTEX_A53_CPUACTLR_EL1
-	ret
-endfunc cortex_a53_cpu_reg_dump
 
 declare_cpu_ops cortex_a53, CORTEX_A53_MIDR, \
 	cortex_a53_reset_func, \

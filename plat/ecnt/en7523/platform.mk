@@ -25,7 +25,7 @@ ARM_SECURE_BOOT_FLASH_KEY	:=	0
 endif
 AES						:=	none
 AES_FW					:=	none
-MBEDTLS_DIR				:=	../mbedtls-3.4.0
+MBEDTLS_DIR				?=	../mbedtls-3.6.8
 #MBEDTLS_DIR				:=	../mbedtls-2.18.0
 TESTFILE_NAME			:=	${BUILD_PLAT}/test.bin
 EFUSE_NAME				:=	${BUILD_PLAT}/ecntefuse.bin
@@ -104,7 +104,7 @@ PLAT_INCLUDES += -DCPU_BUS_BL2_TEST
 endif
 
 	include lib/xlat_tables_v2/xlat_tables.mk
-ifeq ($(IMAGE_BL21)$(IMAGE_BL22)$(filter bl1,$(MAKECMDGOALS)),)
+ifeq ($(IMAGE_BL21)$(IMAGE_BL22)$(filter bl1 clean distclean realclean,$(MAKECMDGOALS)),)
     include drivers/auth/mbedtls/mbedtls_crypto.mk
     include drivers/auth/mbedtls/mbedtls_x509.mk
 endif
@@ -121,6 +121,7 @@ endif
 
 ifeq ($(IMAGE_BL21)$(IMAGE_BL22),)
 				AUTH_SOURCES		:=	drivers/auth/auth_mod.c					\
+				drivers/auth/auth_util.c						\
 				drivers/auth/img_parser_mod.c						\
 				drivers/auth/tbbr/tbbr_cot_common.c						\
 				drivers/auth/tbbr/tbbr_cot_bl2.c						\
@@ -504,7 +505,7 @@ endif
 
 	BL31_SOURCES		+=					${GICV3_SOURCES}		\
 				${XLAT_TABLES_LIB_SRCS}								\
-				plat/arm/common/arm_gicv3.c							\
+				${ECNT_PLAT_SOC}/ecnt_gicv3.c						\
 				plat/common/plat_gicv3.c							\
 				plat/common/plat_psci_common.c						\
 				drivers/delay_timer/delay_timer.c					\

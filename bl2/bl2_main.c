@@ -1,16 +1,18 @@
 /*
- * Copyright (c) 2013-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2013-2026, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #include <assert.h>
 
+#include <arch.h>
 #include <arch_helpers.h>
 #include <arch_features.h>
 #include <bl1/bl1.h>
 #include <bl2/bl2.h>
 #include <common/bl_common.h>
+#include <common/build_message.h>
 #include <common/debug.h>
 #include <drivers/auth/auth_mod.h>
 #include <drivers/auth/crypto_mod.h>
@@ -23,28 +25,27 @@
 
 #include "bl2_private.h"
 
+#if defined(CONFIG_ECNT)
 #define NEXT_IMAGE	"BL31"
+#elif defined(__aarch64__)
+#define NEXT_IMAGE	"BL31"
+#else
+#define NEXT_IMAGE	"BL32"
+#endif
 
+#if defined(CONFIG_ECNT)
 #define CURRENT_BL2	"BL2"
-
 #ifdef IMAGE_BL21
 #undef CURRENT_BL2
 #define CURRENT_BL2	"BL21"
 #endif
-
 #ifdef IMAGE_BL22
 #undef CURRENT_BL2
 #define CURRENT_BL2	"BL22"
 #endif
-
 #ifdef IMAGE_BL23
 #undef CURRENT_BL2
 #define CURRENT_BL2	"BL23"
-#endif
-
-#if ENABLE_RUNTIME_INSTRUMENTATION
-	PMF_REGISTER_SERVICE(bl_svc, PMF_RT_INSTR_SVC_ID,
-		BL_TOTAL_IDS, PMF_DUMP_ENABLE);
 #endif
 
 /* precompiled .o will use uartDisable to toggle verbose output */
@@ -53,72 +54,53 @@ uint32_t uartDisable = 0;
 #else
 uint32_t uartDisable = 1;
 #endif
+#else
+#define CURRENT_BL2	"BL2"
+#endif
 
-#if RESET_TO_BL2
-/*******************************************************************************
- * Setup function for BL2 when RESET_TO_BL2=1
- ******************************************************************************/
-void bl2_el3_setup(u_register_t arg0, u_register_t arg1, u_register_t arg2,
-		   u_register_t arg3)
-{
-	/* Perform early platform-specific setup */
-	bl2_el3_early_platform_setup(arg0, arg1, arg2, arg3);
-
-	/* Perform late platform-specific setup */
-	bl2_el3_plat_arch_setup();
-
-#if CTX_INCLUDE_PAUTH_REGS
-	/*
-	 * Assert that the ARMv8.3-PAuth registers are present or an access
-	 * fault will be triggered when they are being saved or restored.
-	 */
-	assert(is_armv8_3_pauth_present());
-#endif /* CTX_INCLUDE_PAUTH_REGS */
-}
-#else /* RESET_TO_BL2 */
+#if ENABLE_RUNTIME_INSTRUMENTATION
+	PMF_REGISTER_SERVICE(bl_svc, PMF_RT_INSTR_SVC_ID,
+		BL_TOTAL_IDS, PMF_DUMP_ENABLE);
+#endif
 
 /*******************************************************************************
- * Setup function for BL2 when RESET_TO_BL2=0
+ * The only thing to do in BL2 is to load further images and pass control to
+ * next BL. The memory occupied by BL2 will be reclaimed by BL3x stages.
  ******************************************************************************/
-void bl2_setup(u_register_t arg0, u_register_t arg1, u_register_t arg2,
+void __no_pauth bl2_main(u_register_t arg0, u_register_t arg1, u_register_t arg2,
 	       u_register_t arg3)
 {
+	entry_point_info_t *next_bl_ep_info;
+
+	/* Enable early console if EARLY_CONSOLE flag is enabled */
+	plat_setup_early_console();
+
 	/* Perform early platform-specific setup */
 	bl2_early_platform_setup2(arg0, arg1, arg2, arg3);
+
+	/* Perform remaining generic architectural setup */
+	bl2_arch_setup();
 
 	/* Perform late platform-specific setup */
 	bl2_plat_arch_setup();
 
-#if CTX_INCLUDE_PAUTH_REGS
-	/*
-	 * Assert that the ARMv8.3-PAuth registers are present or an access
-	 * fault will be triggered when they are being saved or restored.
-	 */
-	assert(is_armv8_3_pauth_present());
-#endif /* CTX_INCLUDE_PAUTH_REGS */
-}
-#endif /* RESET_TO_BL2 */
-
-/*******************************************************************************
- * The only thing to do in BL2 is to load further images and pass control to
- * next BL. The memory occupied by BL2 will be reclaimed by BL3x stages. BL2
- * runs entirely in S-EL1.
- ******************************************************************************/
-void bl2_main(void)
-{
-	entry_point_info_t *next_bl_ep_info;
+	if (is_feat_pauth_supported()) {
+#if BL2_RUNS_AT_EL3
+		pauth_init_enable_el3();
+#else
+		pauth_init_enable_el1();
+#endif
+	}
 
 #if ENABLE_RUNTIME_INSTRUMENTATION
 	PMF_CAPTURE_TIMESTAMP(bl_svc, BL2_ENTRY, PMF_CACHE_MAINT);
 #endif
 
-	NOTICE(CURRENT_BL2": %s\n", version_string);
-	NOTICE(CURRENT_BL2": %s\n", build_message);
-
-	NOTICE("Current in %s\n", CURRENT_BL2	);
-
-	/* Perform remaining generic architectural setup in S-EL1 */
-	bl2_arch_setup();
+	NOTICE(CURRENT_BL2 ": %s\n", build_version_string);
+	NOTICE(CURRENT_BL2 ": %s\n", build_message);
+#if defined(CONFIG_ECNT)
+	NOTICE("Current in %s\n", CURRENT_BL2);
+#endif
 
 #if PSA_FWU_SUPPORT
 	fwu_init();
@@ -130,17 +112,42 @@ void bl2_main(void)
 	/* Initialize authentication module */
 	auth_mod_init();
 #endif
+
 	/* Initialize the Measured Boot backend */
 	bl2_plat_mboot_init();
 
+	if (is_feat_crypto_supported()) {
+#if BL2_RUNS_AT_EL3
+		disable_fpregs_traps_el3();
+#endif
+	}
+
 	/* Initialize boot source */
 	bl2_plat_preload_setup();
+
 #if !defined(IMAGE_BL21) && !defined(IMAGE_BL22)
+#if ENABLE_RUNTIME_INSTRUMENTATION
+	PMF_CAPTURE_TIMESTAMP(bl_svc, BL2_AUTH_START, PMF_CACHE_MAINT);
+#endif
+
 	/* Load the subsequent bootloader images. */
 	next_bl_ep_info = bl2_load_images();
 
+	if (is_feat_crypto_supported()) {
+#if BL2_RUNS_AT_EL3
+		enable_fpregs_traps_el3();
+#endif
+	}
+
+#if ENABLE_RUNTIME_INSTRUMENTATION
+	PMF_CAPTURE_TIMESTAMP(bl_svc, BL2_AUTH_END, PMF_CACHE_MAINT);
+#endif
+
+
 	/* Teardown the Measured Boot backend */
 	bl2_plat_mboot_finish();
+
+	crypto_mod_finish();
 
 #if !BL2_RUNS_AT_EL3
 #ifndef __aarch64__
@@ -152,12 +159,12 @@ void bl2_main(void)
 	disable_mmu_icache_secure();
 #endif /* !__aarch64__ */
 
-#if ENABLE_PAUTH
 	/*
 	 * Disable pointer authentication before running next boot image
 	 */
-	pauth_disable_el1();
-#endif /* ENABLE_PAUTH */
+	if (is_feat_pauth_supported()) {
+		pauth_disable_el1();
+	}
 
 #if ENABLE_RUNTIME_INSTRUMENTATION
 	PMF_CAPTURE_TIMESTAMP(bl_svc, BL2_EXIT, PMF_CACHE_MAINT);
@@ -172,22 +179,22 @@ void bl2_main(void)
 	 */
 	smc(BL1_SMC_RUN_IMAGE, (unsigned long)next_bl_ep_info, 0, 0, 0, 0, 0, 0);
 #else /* if BL2_RUNS_AT_EL3 */
-	NOTICE(CURRENT_BL2 ": Booting " NEXT_IMAGE "\n");
 
+	NOTICE(CURRENT_BL2 ": Booting " NEXT_IMAGE "\n");
 	print_entry_point_info(next_bl_ep_info);
 #if ENABLE_RUNTIME_INSTRUMENTATION
 	PMF_CAPTURE_TIMESTAMP(bl_svc, BL2_EXIT, PMF_CACHE_MAINT);
 #endif
 	console_flush();
 
-#if ENABLE_PAUTH
 	/*
 	 * Disable pointer authentication before running next boot image
 	 */
-	pauth_disable_el3();
-#endif /* ENABLE_PAUTH */
+	if (is_feat_pauth_supported()) {
+		pauth_disable_el3();
+	}
 
 	bl2_run_next_image(next_bl_ep_info);
 #endif /* BL2_RUNS_AT_EL3 */
-#endif
+#endif /* !IMAGE_BL21 && !IMAGE_BL22 */
 }

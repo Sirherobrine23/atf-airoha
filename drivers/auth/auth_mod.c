@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2015-2026, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -14,6 +14,7 @@
 #include <common/tbbr/cot_def.h>
 #include <drivers/auth/auth_common.h>
 #include <drivers/auth/auth_mod.h>
+#include <drivers/auth/auth_util.h>
 #include <drivers/auth/crypto_mod.h>
 #include <drivers/auth/img_parser_mod.h>
 #include <drivers/fwu/fwu.h>
@@ -188,6 +189,18 @@ static int auth_signature(const auth_method_param_sig_t *param,
 		return rc;
 	}
 
+	/*
+	 * Set Zero-OID for ROTPK(subject key) as a the certificate
+	 * does not hold Key-OID information for ROTPK.
+	 */
+	if (param->pk->cookie != NULL) {
+		pk_oid = param->pk->cookie;
+	} else {
+		pk_oid = ZERO_OID;
+	}
+
+	set_current_pk_oid(pk_oid);
+
 	/* Get the public key from the parent. If there is no parent (NULL),
 	 * the certificate has been signed with the ROTPK, so we have to get
 	 * the PK from the platform */
@@ -268,16 +281,6 @@ static int auth_signature(const auth_method_param_sig_t *param,
 		}
 
 		/*
-		 * Set Zero-OID for ROTPK(subject key) as a the certificate
-		 * does not hold Key-OID information for ROTPK.
-		 */
-		if (param->pk->cookie != NULL) {
-			pk_oid = param->pk->cookie;
-		} else {
-			pk_oid = ZERO_OID;
-		}
-
-		/*
 		 * Public key is verified at this stage, notify platform
 		 * to measure and publish it.
 		 */
@@ -285,6 +288,7 @@ static int auth_signature(const auth_method_param_sig_t *param,
 		if (rc != 0) {
 			VERBOSE("[TBB] %s():%d failed with error code %d.\n",
 				__func__, __LINE__, rc);
+			return rc;
 		}
 	}
 
@@ -328,7 +332,6 @@ static int auth_nvctr(const auth_method_param_nv_ctr_t *param,
 	unsigned int data_len, len, i;
 	unsigned int plat_nv_ctr;
 	int rc;
-	bool is_trial_run = false;
 
 	/* Get the counter value from current image. The AM expects the IPM
 	 * to return the counter value as a DER encoded integer */
@@ -387,10 +390,24 @@ static int auth_nvctr(const auth_method_param_nv_ctr_t *param,
 		/* Invalid NV-counter */
 		return 1;
 	} else if (*cert_nv_ctr > plat_nv_ctr) {
-#if PSA_FWU_SUPPORT && IMAGE_BL2
-		is_trial_run = fwu_is_trial_run_state();
-#endif /* PSA_FWU_SUPPORT && IMAGE_BL2 */
-		*need_nv_ctr_upgrade = !is_trial_run;
+#if PSA_FWU_SUPPORT && defined(IMAGE_BL2)
+		if (fwu_get_active_bank_state() == FWU_BANK_STATE_ACCEPTED) {
+			*need_nv_ctr_upgrade = true;
+		} else {
+			*need_nv_ctr_upgrade = false;
+		}
+#elif PSA_FWU_SUPPORT && defined(IMAGE_BL1)
+		/* The check is for bl1 only */
+		if (bl1_plat_is_shared_nv_ctr() == false) {
+			/* If NV ctr is not shared, it can be upgraded */
+			*need_nv_ctr_upgrade = true;
+		} else {
+			/* If NV ctr is shared, the upgrade should happens in BL2 */
+			*need_nv_ctr_upgrade = false;
+		}
+#else
+		*need_nv_ctr_upgrade = true;
+#endif /* PSA_FWU_SUPPORT && defined(IMAGE_BL2) */
 	}
 
 	return 0;
@@ -435,7 +452,6 @@ int auth_mod_get_parent_id(unsigned int img_id, unsigned int *parent_id)
 /*
  * Initialize the different modules in the authentication framework
  */
-#if TRUSTED_BOARD_BOOT
 void auth_mod_init(void)
 {
 	/* Check we have a valid CoT registered */
@@ -444,8 +460,6 @@ void auth_mod_init(void)
 	/* Image parser module */
 	img_parser_init();
 }
-#else
-#endif
 
 /*
  * Authenticate a certificate/image
@@ -568,6 +582,7 @@ int auth_mod_verify_img(unsigned int img_id,
 				if (rc != 0) {
 					VERBOSE("[TBB] %s():%d failed with error code %d.\n",
 						__func__, __LINE__, rc);
+					return rc;
 				}
 			}
 		}

@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2013-2022, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2013-2026, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2021-2025, Renesas Electronics Corporation. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -12,12 +13,14 @@
 #include <arch_features.h>
 #include <arch_helpers.h>
 #include <common/bl_common.h>
+#include <common/build_message.h>
 #include <common/debug.h>
 #include <drivers/auth/auth_mod.h>
 #include <drivers/io/io_storage.h>
 #include <lib/utils.h>
 #include <lib/xlat_tables/xlat_tables_defs.h>
 #include <plat/common/platform.h>
+
 #if defined(TCSUPPORT_ARM_SECURE_BOOT_FLASH_KEY)
 #include <plat_private.h>
 #include <tools_share/firmware_image_package.h>
@@ -29,73 +32,82 @@
 #define FREE_DRAM_ADDRESS			(0x80002000)
 
 #if defined(TCSUPPORT_CPU_AN7552)
-
 #define CRYPTO_INFO_FLASH_OFFSET	(507848)
 #define CRYPTO_INFO_LENGTH			(52)
-
 #elif defined(TCSUPPORT_CPU_AN7583)
-
 #define CRYPTO_INFO_FLASH_OFFSET	(507664)
 #define CRYPTO_INFO_LENGTH			(236)
-
 #elif defined(TCSUPPORT_CPU_EN7581)
-
 #define CRYPTO_INFO_FLASH_OFFSET	(507740)
 #define CRYPTO_INFO_LENGTH			(160)
-
 #else
-
 #define CRYPTO_INFO_FLASH_OFFSET	(507664)
 #define CRYPTO_INFO_LENGTH			(236)
-
 #endif
 
 #define CRYPTO_INFO_BYTE			(8)
-
 #endif
 
-static int disable_auth = 0;
+#if defined(CONFIG_ECNT)
+static int disable_auth;
 extern uint32_t uartDisable;
 
 #if defined(TCSUPPORT_ARM_SECURE_BOOT_FLASH_KEY)
 #if defined(IMAGE_BL23) || defined(IMAGE_BL31)
-/******************************************************************************
- * API to update secure data at BL2 and BL31. BL2 read from flash and save to specified dram address.
- * BL31 get secure data from specified dram address.
- *****************************************************************************/
-static void check_Secure_Data (void)
+static void check_Secure_Data(void)
 {
 	uint8_t *buf = (uint8_t *)FREE_DRAM_ADDRESS;
 
-	/* BL31 does not support flash driver. */
 #if defined(IMAGE_BL23)
-	if (flash_read(CRYPTO_INFO_FLASH_OFFSET, CRYPTO_INFO_LENGTH, buf) != FLASH_READ_STATUS_CORRECT)
-	{
-		/* Clear specified DRAM data */
-		memset (buf, 0, sizeof(uint8_t));
-	}
-	else
+	if (flash_read(CRYPTO_INFO_FLASH_OFFSET, CRYPTO_INFO_LENGTH, buf) != FLASH_READ_STATUS_CORRECT) {
+		memset(buf, 0, sizeof(uint8_t));
+	} else
 #endif
 	{
-		/* Check first data block for secure vaild since vaild bit at first data block. */
-		if (*buf & SECURE_VAILD)
-		{
+		if (*buf & SECURE_VAILD) {
 			uint8_t i;
 
-			for (i=0 ; i<(CRYPTO_INFO_LENGTH - CRYPTO_INFO_BYTE) ; i++, buf++)
-			{
-				/* Update secure data */
+			for (i = 0; i < (CRYPTO_INFO_LENGTH - CRYPTO_INFO_BYTE); i++, buf++) {
 				fill_secure_data(buf, i, CRYPTO_INFO_BYTE);
 			}
 
 			disable_auth = 0;
 		}
 	}
-
-	return;
 }
 #endif
 #endif
+
+void dyn_disable_auth(void)
+{
+	INFO("Disabling authentication of images dynamically\n");
+	disable_auth = 1;
+
+#if defined(TCSUPPORT_ARM_SECURE_BOOT_FLASH_KEY) && defined(IMAGE_BL31)
+	check_Secure_Data();
+#endif
+}
+
+static int dyn_is_auth_disabled(void)
+{
+#if DYN_DISABLE_AUTH
+#if defined(TCSUPPORT_ARM_SECURE_BOOT_FLASH_KEY) && defined(IMAGE_BL23)
+	if (disable_auth) {
+		if (plat_check_secure_boot_flash_key()) {
+			check_Secure_Data();
+		} else {
+			memset((uint8_t *)FREE_DRAM_ADDRESS, 0, sizeof(uint8_t));
+		}
+	}
+#endif
+	return disable_auth;
+#else
+	return 0;
+#endif
+}
+#elif TRUSTED_BOARD_BOOT
+# if DYN_DISABLE_AUTH
+static int disable_auth;
 
 /******************************************************************************
  * API to dynamically disable authentication. Only meant for development
@@ -104,55 +116,31 @@ static void check_Secure_Data (void)
 void dyn_disable_auth(void)
 {
 	INFO("Disabling authentication of images dynamically\n");
-
 	disable_auth = 1;
-
-#if defined(TCSUPPORT_ARM_SECURE_BOOT_FLASH_KEY)
-#if defined(IMAGE_BL31)
-	/* Read EFUSE error. Try to get secure data from DRAM (BL31) */
-	check_Secure_Data();
-#endif
-#endif
 }
+# endif /* DYN_DISABLE_AUTH */
 
 /******************************************************************************
  * Function to determine whether the authentication is disabled dynamically.
  *****************************************************************************/
 static int dyn_is_auth_disabled(void)
 {
-#ifdef DYN_DISABLE_AUTH
-#if defined(TCSUPPORT_ARM_SECURE_BOOT_FLASH_KEY)
-#if defined(IMAGE_BL23)
-	if (disable_auth)
-	{
-		if (plat_check_secure_boot_flash_key())
-		{
-			/* Read EFUSE error. Try to get secure data from flash (BL2) */
-			check_Secure_Data();
-		}
-		else
-		{
-			uint8_t *buf = (uint8_t *)FREE_DRAM_ADDRESS;
-
-			/* Clear specified DRAM data */
-			memset (buf, 0, sizeof(uint8_t));
-		}
-	}
-#endif
-#endif
+# if DYN_DISABLE_AUTH
 	return disable_auth;
-#else
+# else
 	return 0;
-#endif
+# endif
 }
+#endif /* TRUSTED_BOARD_BOOT */
 
 uintptr_t page_align(uintptr_t value, unsigned dir)
 {
 	/* Round up the limit to the next page boundary */
 	if ((value & PAGE_SIZE_MASK) != 0U) {
 		value &= ~PAGE_SIZE_MASK;
-		if (dir == UP)
+		if (dir == UP) {
 			value += PAGE_SIZE;
+		}
 	}
 
 	return value;
@@ -168,22 +156,20 @@ uintptr_t page_align(uintptr_t value, unsigned dir)
  ******************************************************************************/
 static int load_image(unsigned int image_id, image_info_t *image_data)
 {
-	uintptr_t dev_handle;
-	uintptr_t image_handle;
-	uintptr_t image_spec;
+	uintptr_t dev_handle = 0ULL;
+	uintptr_t image_handle = 0ULL;
+	uintptr_t image_spec = 0ULL;
 	uintptr_t image_base;
-	size_t image_size;
-	size_t bytes_read;
+	size_t image_size = 0ULL;
+	size_t bytes_read = 0ULL;
 	int io_result;
 
 	assert(image_data != NULL);
 	assert(image_data->h.version >= VERSION_2);
 
-#if defined(IMAGE_BL31)
-	if ((image_id == BL2_IMAGE_ID) || (image_id == BL33_IMAGE_ID))
-	{
-		if((image_data->image_base == TZRAM2_BASE) || (dyn_is_auth_disabled() != 0))
-		{
+#if defined(CONFIG_ECNT) && defined(IMAGE_BL31)
+	if ((image_id == BL2_IMAGE_ID) || (image_id == BL33_IMAGE_ID)) {
+		if ((image_data->image_base == TZRAM2_BASE) || (dyn_is_auth_disabled() != 0)) {
 			image_data->image_size = 0;
 			return 0;
 		}
@@ -212,17 +198,23 @@ static int load_image(unsigned int image_id, image_info_t *image_data)
 
 	/* Find the size of the image */
 	io_result = io_size(image_handle, &image_size);
-	if ((io_result != 0) || (image_size == 0U)) {
+	if (io_result != 0) {
 		WARN("Failed to determine the size of the image id=%u (%i)\n",
 			image_id, io_result);
-		goto exit;
+		goto exit_load_image;
+	}
+
+	if (image_size == 0U) {
+		WARN("image id=%u size is zero\n", image_id);
+		io_result = -EIO;
+		goto exit_load_image;
 	}
 
 	/* Check that the image size to load is within limit */
 	if (image_size > image_data->image_max_size) {
 		WARN("Image id=%u size out of bounds\n", image_id);
 		io_result = -EFBIG;
-		goto exit;
+		goto exit_load_image;
 	}
 
 	/*
@@ -232,17 +224,36 @@ static int load_image(unsigned int image_id, image_info_t *image_data)
 	image_data->image_size = (uint32_t)image_size;
 
 	/* We have enough space so load the image now */
-	/* TODO: Consider whether to try to recover/retry a partially successful read */
 	io_result = io_read(image_handle, image_base, image_size, &bytes_read);
-	if ((io_result != 0) || (bytes_read < image_size)) {
+	if (io_result != 0) {
 		WARN("Failed to load image id=%u (%i)\n", image_id, io_result);
-		goto exit;
+		goto exit_load_image;
+	}
+
+/*
+ * For testing purposes only. Simulate a short read to hit the partial
+ * read error handling path.
+ */
+#if TEST_IO_SHORT_READ_FI
+	if (image_id == TEST_IO_SHORT_READ_FI_IMAGE_ID) {
+		INFO("Artificially shorten read operation for image_id=%u bytes\n",
+		     TEST_IO_SHORT_READ_FI_IMAGE_ID);
+		bytes_read = image_size - 1U;
+	}
+#endif
+
+	/* TODO: Consider whether to try to recover/retry a partially successful read */
+	if (bytes_read < image_size) {
+		WARN("Image id=%u read too short (%zu of %zu Bytes)\n",
+		     image_id, bytes_read, image_size);
+		io_result = -EIO;
+		goto exit_load_image;
 	}
 
 	INFO("Image id=%u loaded: 0x%lx - 0x%lx\n", image_id, image_base,
 	     (uintptr_t)(image_base + image_size));
 
-exit:
+exit_load_image:
 	(void)io_close(image_handle);
 	/* Ignore improbable/unrecoverable error in 'close' */
 
@@ -259,8 +270,7 @@ exit:
  * of trust.
  */
 static int load_auth_image_recursive(unsigned int image_id,
-				    image_info_t *image_data,
-				    int is_parent_image)
+				    image_info_t *image_data)
 {
 	int rc;
 	unsigned int parent_id;
@@ -268,7 +278,7 @@ static int load_auth_image_recursive(unsigned int image_id,
 	/* Use recursion to authenticate parent images */
 	rc = auth_mod_get_parent_id(image_id, &parent_id);
 	if (rc == 0) {
-		rc = load_auth_image_recursive(parent_id, image_data, 1);
+		rc = load_auth_image_recursive(parent_id, image_data);
 		if (rc != 0) {
 			return rc;
 		}
@@ -284,18 +294,11 @@ static int load_auth_image_recursive(unsigned int image_id,
 	rc = auth_mod_verify_img(image_id,
 				 (void *)image_data->image_base,
 				 image_data->image_size);
-
-#if defined(IMAGE_BL31)
-	auth_img_flags[image_id] &= ~IMG_FLAG_AUTHENTICATED;
-	if (image_data->image_size == 0)
-	{
-		if (rc != 0)
-			return -EAUTH;
-		else
-			return 0;
+#if defined(CONFIG_ECNT) && defined(IMAGE_BL31)
+	if (image_data->image_size == 0U) {
+		return (rc != 0) ? -EAUTH : 0;
 	}
 #endif
-
 	if (rc != 0) {
 		/* Authentication error, zero memory and flush it right away. */
 		zero_normalmem((void *)image_data->image_base,
@@ -314,12 +317,9 @@ static int load_auth_image_internal(unsigned int image_id,
 {
 #if TRUSTED_BOARD_BOOT
 	if (dyn_is_auth_disabled() == 0) {
-		INFO("4-1\n");
-
-		return load_auth_image_recursive(image_id, image_data, 0);
+		return load_auth_image_recursive(image_id, image_data);
 	}
 #endif
-	INFO("4-2\n");
 
 	return load_image(image_id, image_data);
 }
@@ -335,18 +335,18 @@ int load_auth_image(unsigned int image_id, image_info_t *image_data)
 {
 	int err;
 
-/*
- * All firmware banks should be part of the same non-volatile storage as per
- * PSA FWU specification, hence don't check for any alternate boot source
- * when PSA FWU is enabled.
- */
-#if PSA_FWU_SUPPORT
-	err = load_auth_image_internal(image_id, image_data);
-#else
-	do {
+	if ((plat_try_img_ops == NULL) || (plat_try_img_ops->next_instance == NULL)) {
 		err = load_auth_image_internal(image_id, image_data);
-	} while ((err != 0) && (plat_try_next_boot_source() != 0));
-#endif /* PSA_FWU_SUPPORT */
+	} else {
+		do {
+			err = load_auth_image_internal(image_id, image_data);
+			if (err != 0) {
+				if (plat_try_img_ops->next_instance(image_id) != 0) {
+					return err;
+				}
+			}
+		} while (err != 0);
+	}
 
 	if (err == 0) {
 		/*
@@ -400,6 +400,5 @@ void print_entry_point_info(const entry_point_info_t *ep_info)
  */
 const char *get_version(void)
 {
-	extern const char version[];
-	return version;
+	return build_version;
 }
