@@ -610,17 +610,17 @@ $(ELF): $(OBJS) $(DEFAULT_LINKER_SCRIPT) $(LINKER_SCRIPTS) | $$$$(@D)/ libraries
 ifdef CONFIG_ECNT
 ifneq ($(TCSUPPORT_BB_FIX_UNOPEN),0)
 ifeq ($(IMAGE_BL22),1)
-ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_AN7552),)
+ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583),)
 	cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl22/* $(BUILD_DIR)/ ;
 endif
 endif
 ifeq ($(IMAGE_BL23),1)
-ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_AN7552),)
+ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583),)
 	cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl23/efuse* $(BUILD_DIR)/ ;
 	cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl23/ecnt_npu_img.o $(BUILD_DIR)/ ;
 endif
 endif
-ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_AN7552),)
+ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583),)
 	if [ "$$(basename $$(notdir $$@))" = "bl31" ] ; then \
 		cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl31/* $(BUILD_DIR)/ ; \
 	fi

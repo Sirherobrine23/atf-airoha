@@ -65,7 +65,7 @@ EFUSE_DRIVER			:= efuse_ecc.c
 else
 ifeq ($(TCSUPPORT_CPU_AN7552),1)
 SOC_SUB_DIR				:= an7552
-EFUSE_DRIVER			:= efuse_28nm.c
+EFUSE_DRIVER			:= efuse_an7552.c
 else
 SOC_SUB_DIR				:= an7581
 EFUSE_DRIVER			:= efuse_28nm.c
@@ -985,6 +985,18 @@ BL2_SOURCES += ${ECNT_PLAT}/common/drivers/ddr_cal/en7523/hal_io.c \
 	${ECNT_PLAT}/common/drivers/efuse_load/en7523/efuse_load.c
 BL2_SOURCES := $(sort $(BL2_SOURCES))
 endif
+endif
+
+ifeq ($(SOC_SUB_DIR),an7552)
+ifeq ($(IMAGE_BL23),1)
+BL2_SOURCES += ${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER) \
+	${ECNT_PLAT}/common/drivers/efuse_load/an7552/efuse_load.c
+BL2_SOURCES := $(sort $(BL2_SOURCES))
+endif
+BL31_SOURCES := $(filter-out ${ECNT_PLAT}/common/drivers/ddr_cal/an7552/%, $(BL31_SOURCES))
+BL31_SOURCES += ${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER) \
+	${ECNT_PLAT}/common/drivers/efuse_load/an7552/efuse_load.c
+BL31_SOURCES := $(sort $(BL31_SOURCES))
 endif
 
 PLAT_XLAT_TABLES_DYNAMIC := 1

@@ -66,7 +66,7 @@ endif
 ifeq (${ARCH},aarch32)
 $(eval $(call add_define,AARCH32))
 ifeq ($(CROSS_COMPILE),)
-ifneq ($(strip $(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_EN7581)),)
+ifneq ($(strip $(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7552)),)
 CROSS_COMPILE			:=	$(ARM32TOOLCHAIN_BASE)
 endif
 endif
@@ -100,6 +100,10 @@ $(eval $(call add_define,TCSUPPORT_TPL_SUPPORT))
 endif
 ifneq ($(strip $(TCSUPPORT_CPU_AN7552)),)
 $(eval $(call add_define,TCSUPPORT_CPU_AN7552))
+$(eval $(call add_define,TCSUPPORT_CPU_EN7523))
+$(eval $(call add_define,TCSUPPORT_CPU_EN7512))
+$(eval $(call add_define,TCSUPPORT_CPU_ARMV8))
+$(eval $(call add_define,TCSUPPORT_UBOOT_64BIT))
 endif
 ifneq ($(strip $(TCSUPPORT_DUAL_KEY)),)
 $(eval $(call add_define,TCSUPPORT_DUAL_KEY))
