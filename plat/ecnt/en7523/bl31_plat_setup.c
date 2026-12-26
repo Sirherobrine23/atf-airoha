@@ -204,15 +204,16 @@ void bl31_platform_setup(void)
 	uint32_t i = 0;
 	platform_setup_cpu();
 
-	write_cntfrq_el0(plat_get_syscnt_freq2());
-	generic_delay_timer_init();
-
 	/* setup the TZPC attr here*/ 
 	set_tzpc_attr();
 	
 #ifndef EFUSE_DISABLE
+	/* Load eFuse before plat_get_syscnt_freq2() queries freq_by_efuse. */
 	efuse_init();
 #endif
+
+	write_cntfrq_el0(plat_get_syscnt_freq2());
+	generic_delay_timer_init();
 
 	plat_ecnt_io_setup(NULL);
 

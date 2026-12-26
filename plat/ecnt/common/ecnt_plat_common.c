@@ -244,7 +244,7 @@ uint64_t ecnt_efuse_handler(uint32_t r1, uint32_t r2, uint32_t r3)
 
 	switch (r1)
 	{
-#ifndef EFUSE_DISABLE
+#if !defined(EFUSE_DISABLE) && (defined(TCSUPPORT_CPU_EN7581) || defined(TCSUPPORT_CPU_AN7583) || defined(TCSUPPORT_CPU_AN7552))
 		case 0x44494B50: /* PKID */
 			status = efuse_write_pkgid((uint8_t) r2, (uint8_t) r3);
 			break;

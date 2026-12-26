@@ -90,6 +90,11 @@ unsigned char ef_read_byte(unsigned int index)
 	return ns_efuse_data[index];
 }
 
+uint8_t read_iddq(void)
+{
+	return ef_read_byte(0xbbU);
+}
+
 int efuse_init(void)
 {
 	uint32_t data[4];

@@ -955,6 +955,7 @@ $(eval $(call add_define,ECNT_SIP_KERNEL_BOOT_ENABLE))
 # bogus paths and add the real ones (deduplicated by $(sort ...), so this
 # is a no-op for branches that already reference the correct files).
 ifeq ($(SOC_SUB_DIR),en7523)
+ifeq ($(IMAGE_BL21),)
 BL2_SOURCES := $(filter-out \
 	${ECNT_PLAT}/common/drivers/ddr_cal/en7523/Hal_io.c \
 	${ECNT_PLAT}/common/drivers/ddr_cal/en7523/IPM_actiming_setting_DDR3.c \
@@ -983,6 +984,7 @@ BL2_SOURCES += ${ECNT_PLAT}/common/drivers/ddr_cal/en7523/hal_io.c \
 	${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER) \
 	${ECNT_PLAT}/common/drivers/efuse_load/en7523/efuse_load.c
 BL2_SOURCES := $(sort $(BL2_SOURCES))
+endif
 endif
 
 PLAT_XLAT_TABLES_DYNAMIC := 1

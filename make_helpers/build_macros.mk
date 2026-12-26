@@ -600,21 +600,17 @@ ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_AN7552),)
 	-cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl22/dramtest.o $(BUILD_DIR)/ ;
 	-cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl22/ecnt_avs.o $(BUILD_DIR)/ ;
 else
-	# en7523: dramc*.o/hal_io.o used to be copied from the prebuilt
-	# vendor blob here, overwriting whatever BL2_SOURCES had just
-	# compiled right before the link step. Now that platform.mk
-	# correctly compiles plat/ecnt/common/drivers/ddr_cal/en7523/*.c
-	# into these same object names, copying the blob back in would
-	# silently discard that source (and any fixes to it) at link time.
-	# The efuse blob is unrelated (calibration data, not ddr_cal code)
-	# and is still copied.
-	cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl22/efuse* $(BUILD_DIR)/ ;
+	# en7523: all BL22 sources (dramc, hal_io, efuse, efuse_load) are built
+	# from source; do not overwrite them with prebuilt blobs.
 endif
 endif
 ifeq ($(IMAGE_BL23),1)
+ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_AN7552),)
 	cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl23/efuse* $(BUILD_DIR)/ ;
 	cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl23/ecnt_npu_img.o $(BUILD_DIR)/ ;
 endif
+endif
+ifneq ($(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_AN7552),)
 	if [ "$$(basename $$(notdir $$@))" = "bl31" ] ; then \
 		cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl31/efuse* $(BUILD_DIR)/ ; \
 		cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl31/Hal_io.o $(BUILD_DIR)/ ; \
@@ -643,6 +639,7 @@ endif
 			cp -rf $(ECNT_PLAT)/blobs/$(SOC_SUB_DIR)/bl31/dramc_selfrefresh_api.o $(BUILD_DIR)/ ; \
 		fi \
 	fi
+endif
 endif
 else
 $(ELF): $(OBJS) $(DEFAULT_LINKER_SCRIPT) $(LINKER_SCRIPTS) | $(1)_dirs libraries $(BL_LIBS)
