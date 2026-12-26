@@ -13,6 +13,7 @@
 
 extern void fill_secure_data(uint8_t *data, uint8_t offset, size_t len);
 extern void dyn_disable_auth(void);
+extern void SET_PACKAGE_ID(unsigned int id);
 
 #define SCU_BASE                0x1fb00000U
 #define SCU_ASIC_REG            (SCU_BASE + 0x9cU)
@@ -115,4 +116,14 @@ int efuse_init(void)
 	}
 
 	return 0;
+}
+
+void en7523_packageID_init(void)
+{
+	uint16_t raw = (uint16_t)ef_read_byte(0) |
+		       ((uint16_t)ef_read_byte(1) << 8);
+	unsigned int id = ((raw & 0x08U) != 0U) ? ((raw >> 9) & 0x1fU)
+						: ((raw >> 4) & 0x1fU);
+
+	SET_PACKAGE_ID(id);
 }

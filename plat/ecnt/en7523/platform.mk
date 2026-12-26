@@ -230,7 +230,34 @@ ifeq ($(IMAGE_BL22),1)
 				${ECNT_PLAT_SOC}/ecnt_system.c						\
 				${ECNT_PLAT_SOC}/ecnt_bl2_setup.c					\
 				${ECNT_PLAT}/common/ecnt_bl2_mem_params_desc.c
-ifneq ($(strip $(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7552)),)
+ifeq ($(TCSUPPORT_CPU_AN7552),1)
+	PLAT_INCLUDES		+= -I${ECNT_PLAT}/common/drivers/ddr_cal/an7552
+	BL2_SOURCES			+= ${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER)				\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/Hal_io.c					\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/DDR3_dram_init.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/DDR4_dram_init.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/IPM_actiming_setting_DDR3.c \
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/IPM_actiming_setting_DDR4.c \
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/RX_path_auto_gen.c		\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/TX_path_auto_gen.c		\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/TX_RX_auto_gen_library.c	\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_actiming.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/MD32_initial.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_dv_dut.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_utility.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/DIG_NONSHUF_config.c		\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/DIG_SHUF_config.c		\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/DRAMC_SUBSYS_config.c	\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/HW_FUNC_MANAGE.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/ANA_init_config.c		\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_pi_basic_api.c		\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_pi_calibration_api.c \
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_dvfs.c				\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc_pi_main.c			\
+				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/dramc.c					\
+				${ECNT_PLAT}/common/drivers/efuse_load/an7552/efuse_load.c
+else
+ifneq ($(strip $(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_EN7581)),)
 	#BL2_SOURCES			+= ${ECNT_PLAT}/common/drivers/ddr_cal/${SOC_SUB_DIR}/dramc.c
 ifeq ($(TCSUPPORT_CPU_AN7583),1)
 	#BL2_SOURCES			+=	${ECNT_PLAT}/common/drivers/ddr_cal/${SOC_SUB_DIR}/dramc_selfrefresh_api.c	\
@@ -386,6 +413,7 @@ endif
 endif
 endif
 endif
+endif
 
 ifeq ($(IMAGE_BL23),1)
 	BL2_SOURCES			+=	${AUTH_SOURCES}							\
@@ -421,7 +449,11 @@ ifeq ($(TCSUPPORT_GPT_ATF_SUPPORT),1)
 				common/tf_crc32.c
 endif
 
-ifneq ($(strip $(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_EN7581)$(TCSUPPORT_CPU_AN7552)),)
+ifeq ($(TCSUPPORT_CPU_AN7552),1)
+	BL2_SOURCES			+=	${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER)	\
+							${ECNT_PLAT}/common/drivers/efuse_load/${SOC_SUB_DIR}/efuse_load.c
+else
+ifneq ($(strip $(TCSUPPORT_CPU_AN7583)$(TCSUPPORT_CPU_EN7581)),)
 ifneq ($(TCSUPPORT_BB_FIX_UNOPEN),0)
 ifeq ($(TCSUPPORT_ATF_RELEASE),)
 				BL2_UNOPEN_SOURCES		+=	${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER)	\
@@ -461,6 +493,7 @@ else
 					${ECNT_PLAT_SOC}/ecnt_scu_phy.c
 	BL2_UNOPEN_SOURCES	+=	${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER)			\
 					${ECNT_PLAT}/common/drivers/efuse_load/${SOC_SUB_DIR}/efuse_load.c
+endif
 endif
 endif
 endif
