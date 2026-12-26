@@ -61,7 +61,7 @@ func bl1_entrypoint
 		_warm_boot_mailbox=0				\
 		_secondary_cold_boot=0				\
 		_init_memory=1					\
-		_init_c_runtime=1				\
+		_init_c_runtime=0				\
 		_exception_vectors=bl1_vector_table		\
 		_pie_fixup_size=0
 

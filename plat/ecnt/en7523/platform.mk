@@ -104,7 +104,7 @@ PLAT_INCLUDES += -DCPU_BUS_BL2_TEST
 endif
 
 	include lib/xlat_tables_v2/xlat_tables.mk
-ifeq ($(IMAGE_BL21)$(IMAGE_BL22),)
+ifeq ($(IMAGE_BL21)$(IMAGE_BL22)$(filter bl1,$(MAKECMDGOALS)),)
     include drivers/auth/mbedtls/mbedtls_crypto.mk
     include drivers/auth/mbedtls/mbedtls_x509.mk
 endif
@@ -127,7 +127,6 @@ ifeq ($(IMAGE_BL21)$(IMAGE_BL22),)
 				drivers/auth/crypto_mod.c
 endif
 	BL1_SOURCES			+= 	lib/cpus/${ARCH}/cortex_a53.S			\
-				lib/cpus/${ARCH}/aem_generic.S						\
 				${ECNT_PLAT_SOC}/${ARCH}/plat_helpers.S				\
 
 ifeq ($(TCSUPPORT_BL2_OPTIMIZATION),)
