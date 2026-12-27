@@ -16,15 +16,15 @@ extern U32 vGet_DDR_Loop_Mode(void *ctx);
 
 U32 MEM_TYPE = 2U;
 U32 DV_p[16];
-U8 DUTTopSetGlobal[0x100];
-U8 DUTShufConfigGlobal[0x100];
-U8 HWFUNCEnableGlobal[0x40];
+U8 DUTTopSetGlobal[0x100] __attribute__((aligned(4)));
+U8 DUTShufConfigGlobal[0x100] __attribute__((aligned(4)));
+U8 HWFUNCEnableGlobal[0x40] __attribute__((aligned(4)));
 
-static U8 ana_top_p[0x20];
-static U8 ANA_option[0x40];
-static U8 PC3_INIT[0x20];
-static U8 PC4_INIT[0x20];
-static U8 DFS_TOP[10][16];
+static U8 ana_top_p[0x20] __attribute__((aligned(4)));
+static U8 ANA_option[0x40] __attribute__((aligned(4)));
+static U8 PC3_INIT[0x20] __attribute__((aligned(4)));
+static U8 PC4_INIT[0x20] __attribute__((aligned(4)));
+static U8 DFS_TOP[10][16] __attribute__((aligned(4)));
 
 static U16 ns_to_tck_ru(U32 ns, U16 data_rate)
 {

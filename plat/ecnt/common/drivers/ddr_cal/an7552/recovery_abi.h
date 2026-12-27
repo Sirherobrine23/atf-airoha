@@ -21,14 +21,22 @@ static __attribute__((always_inline)) inline volatile U32 *mmio32(uintptr_t addr
     return (volatile U32 *)addr;
 }
 
+struct an75xx_packed_u32 {
+    U32 v;
+} __attribute__((packed));
+
+struct an75xx_packed_u16 {
+    U16 v;
+} __attribute__((packed));
+
 static __attribute__((always_inline)) inline U32 raw_u32(const void *p, size_t off)
 {
-    return *(const U32 *)((const U8 *)p + off);
+    return ((const struct an75xx_packed_u32 *)((const U8 *)p + off))->v;
 }
 
 static __attribute__((always_inline)) inline U16 raw_u16(const void *p, size_t off)
 {
-    return *(const U16 *)((const U8 *)p + off);
+    return ((const struct an75xx_packed_u16 *)((const U8 *)p + off))->v;
 }
 
 static __attribute__((always_inline)) inline U8 raw_u8(const void *p, size_t off)
@@ -38,12 +46,12 @@ static __attribute__((always_inline)) inline U8 raw_u8(const void *p, size_t off
 
 static __attribute__((always_inline)) inline void raw_set_u32(void *p, size_t off, U32 value)
 {
-    *(U32 *)((U8 *)p + off) = value;
+    ((struct an75xx_packed_u32 *)((U8 *)p + off))->v = value;
 }
 
 static __attribute__((always_inline)) inline void raw_set_u16(void *p, size_t off, U16 value)
 {
-    *(U16 *)((U8 *)p + off) = value;
+    ((struct an75xx_packed_u16 *)((U8 *)p + off))->v = value;
 }
 
 static __attribute__((always_inline)) inline void raw_set_u8(void *p, size_t off, U8 value)

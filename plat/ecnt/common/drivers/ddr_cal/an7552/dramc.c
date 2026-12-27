@@ -66,11 +66,14 @@ U32 gFreqTbl_DDR4[2][6] = {
 U32 *gFreqTbl;
 U32 gFreqTblSize;
 
+extern U32 MEM_TYPE;
+
 /* 0x0801565c: Init_Dram_Ctx_By_Type */
 void Init_Dram_Ctx_By_Type(void *ctx, U32 type)
 {
 	U8 pwr_save = (U8)((*mmio32(PWR_SAVE_REG) >> 1) & 1U);
 
+	MEM_TYPE = (type == 4U) ? 6U : 2U;
 	raw_set_u32(ctx, 0x18U, type);
 	raw_set_u8(ctx, 0xbdU, pwr_save);
 
