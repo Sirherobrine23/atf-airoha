@@ -20,8 +20,8 @@ extern void vPhyByteWriteFldAlign(void *ctx, U32 reg, U32 value,
                                   U32 field, U32 channel_mask);
 extern void DramcBroadcastOnOff(U32 enable);
 
-U8 HW_IMPCAL_CTRL[16];
-U8 HW_ZQCAL_CTRL[8];
+U8 HW_IMPCAL_CTRL[16] __attribute__((aligned(4)));
+U8 HW_ZQCAL_CTRL[8] __attribute__((aligned(4)));
 
 void print_HW_ZQCAL_config(void) {}
 void print_HW_IMPCAL_config(void) {}
@@ -37,8 +37,8 @@ void DRAMC_HW_FUNC_ZQCAL_config(U8 ctrl[8], U32 unused)
     if ((MEM_TYPE & ~4U) == 2U)
         ctrl[2] = 0;
 
-    *(U32 *)(void *)(ctrl + 4) = 0x1ffU;
-    *(U16 *)(void *)ctrl = 0x1b01U;
+    raw_set_u32(ctrl, 4, 0x1ffU);
+    raw_set_u16(ctrl, 0, 0x1b01U);
 }
 
 void DIG_HW_NONSHUF_ZQCAL_CFG(void *ctx, U32 channel)
@@ -65,7 +65,7 @@ void DIG_HW_SHUF_ZQCAL_CFG(void *ctx, U32 channel, U32 shuffle)
     raw_set_u32(ctx, 0x98, shuffle != 0U);
 
     value = (U32)HW_ZQCAL_CTRL[1] << 27;
-    value |= *(U16 *)(void *)(HW_ZQCAL_CTRL + 4);
+    value |= raw_u16(HW_ZQCAL_CTRL, 4);
 
     vPhyByteIO32WriteMsk(ctx, 0x0020169cU, value, 0xf800ffffU);
 
@@ -84,7 +84,7 @@ void DIG_HW_NONSHUF_ZQCAL_SWITCH(void *ctx, U32 channel, U32 enable)
 void DRAMC_HW_FUNC_IMPCAL_config(U8 ctrl[16], U32 index)
 {
     U8 *cfg = (U8 *)(uintptr_t)DV_p[5U + index];
-    U32 data_rate = *(U32 *)(void *)cfg;
+    U32 data_rate = raw_u32(cfg, 0);
     U32 low = data_rate <= 2666U;
     U32 div = (U32)cfg[7] * 160U;
 

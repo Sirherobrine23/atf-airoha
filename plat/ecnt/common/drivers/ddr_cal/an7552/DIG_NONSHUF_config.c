@@ -33,7 +33,7 @@ extern void vPhyByteWriteFldAlign(void *ctx, U32 reg, U32 value, U32 field,
 extern void DIG_HW_NONSHUF_CFG(void *ctx);
 
 U8 g_dig_shuf_flag_18ee;
-static U8 Gat_p[6];
+static U8 Gat_p[6] __attribute__((aligned(4)));
 
 static void DIG_PHY_config(void *ctx)
 {

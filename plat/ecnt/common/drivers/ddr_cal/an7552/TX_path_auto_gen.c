@@ -357,7 +357,7 @@ void calculate_TX_path_rg_val(void *config_, void *rg_, U8 byte, U8 shuffle)
         U32 flag8 = config[0x4c] == 8U;
 
         rg[0xe1] = 0;
-        *(U16 *)(rg + 0xe2) = 0;
+        raw_set_u16(rg, 0xe2, 0U);
         raw_set_u32(rg, 0xe4, 0);
         rg[0xe8] = 0;
 
@@ -387,7 +387,7 @@ void calculate_TX_path_rg_val(void *config_, void *rg_, U8 byte, U8 shuffle)
         } else {
             U32 data_rate = raw_u32(config, 0x08);
             rg[0xe9] = 1;
-            *(U16 *)(rg + 0xea) = 0;
+            raw_set_u16(rg, 0xea, 0U);
             rg[0xec] = data_rate > 0x0e94U;
 
             if (config[0x4c] == 4U) {
@@ -495,7 +495,7 @@ void calculate_TX_path_rg_val(void *config_, void *rg_, U8 byte, U8 shuffle)
         } else {
             U32 data_rate = raw_u32(config, 0x08);
             rg[0xe9] = 1;
-            *(U16 *)(rg + 0xea) = 0;
+            raw_set_u16(rg, 0xea, 0U);
             rg[0xec] = data_rate > 0x0e94U;
             if (ratio == 4U) {
                 rg[0xed] = 1; rg[0xee] = 2;
@@ -523,10 +523,10 @@ void calculate_TX_path_rg_val(void *config_, void *rg_, U8 byte, U8 shuffle)
         rg[0xf4] = config[0x4c] == 4U ? 4U : 3U;
     }
     rg[0xf5] = 0;
-    *(U16 *)(rg + 0xf6) = 1;
+    raw_set_u16(rg, 0xf6, 1U);
     rg[0xf8] = config[0x4c] == 4U;
     rg[0xf9] = config[0x4c] == 8U ? 0U : 1U;
-    *(U16 *)(rg + 0xfa) = 0x100;
+    raw_set_u16(rg, 0xfa, 0x100U);
     rg[0xfc] = config[0x4c] == 8U;
     rg[0xfd] = config[0x4c] == 4U;
 }
@@ -729,7 +729,7 @@ void TX_PATH_config(void *ctx, void *rg_, U32 channel, U32 byte)
 void TX_PATH_auto_gen_and_set(void *ctx, U32 shuffle, U32 byte)
 {
     /* Oracle stack frame is exactly 0x184 bytes: config[0x80] + rg[0x104]. */
-    U8 work[0x184];
+    U8 work[0x184] __attribute__((aligned(4)));
     void *config = work;
     void *rg = work + 0x80;
     U8 shu8 = (U8)shuffle;

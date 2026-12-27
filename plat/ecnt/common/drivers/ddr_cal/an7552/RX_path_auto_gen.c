@@ -132,7 +132,7 @@ void get_RX_path_config(void *config_, U8 shuffle, U8 byte)
 
     config[0x00] = 1;
     config[0x4b] = 0;
-    *(U16 *)(config + 0x4c) = 2;
+    raw_set_u16(config, 0x4c, 2U);
     config[0x68] = 1;
     config[0x52] = 0x0b;
     raw_set_u32(config, 0x58,
@@ -469,7 +469,7 @@ static U32 rx_rank_triplet(const U8 *rg, U32 base, U32 a, U32 b, U32 c)
 
 void RX_PATH_auto_gen_and_set(void *ctx, U32 channel, U32 shuffle)
 {
-    U8 work[0x1e8];
+    U8 work[0x1e8] __attribute__((aligned(4)));
     U8 *config = work;
     U8 *rg = work + 0x84;
     U32 v;
