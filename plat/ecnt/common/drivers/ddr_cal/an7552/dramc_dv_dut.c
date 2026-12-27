@@ -52,15 +52,12 @@ void DramcDUTTopSet(void *ctx)
     d[0x8f] = 1; d[0x8a] = 1; d[0x87] = 1; d[0x82] = 3;
 
     if (is_ddr4_family(ctx)) {
-        U8 v = pkg_type == 1U ? 2U : 4U;
+        U8 v = (gpio_31 == 0U && pkg_type == 0U) ? 2U : 1U;
         d[0x81] = v; d[0x80] = v;
     }
     if (is_ddr3_family(ctx)) {
-        U8 v = pkg_type == 1U ? 1U : 3U;
-        d[0x81] = v; d[0x80] = v;
+        d[0x81] = 0U; d[0x80] = 0U;
     }
-    if (is_ddr4_family(ctx))
-        mode73 = raw_u32(ctx, 0x44) == 0x20U;
 
     d[0x7f] = 0;
     d[0x7e] = 0;

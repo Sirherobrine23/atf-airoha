@@ -541,7 +541,7 @@ void RX_PATH_auto_gen_and_set(void *ctx, U32 channel, U32 shuffle)
         ((raw_u32(rg, 0xb8) << 29) & 0x20000000U);
     vPhyByteIO32WriteMsk(ctx, 0x012010a8U, v, 0xe00000f1U);
 
-    for (rank = (U8)channel; config[0x04] > rank; rank++) {
+    for (rank = 0U; config[0x04] > rank; rank++) {
         U32 base = (U32)config[0x04] * rank;
 
         vSetRank(ctx, rank);

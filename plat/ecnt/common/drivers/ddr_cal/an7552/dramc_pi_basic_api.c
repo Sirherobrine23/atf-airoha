@@ -669,7 +669,7 @@ void RODTSettings(void *ctx)
     if (is_ddr4_family(ctx))
         vref = (odt == 1U) ? 0x16U : 0x0eU;
     else
-        vref = is_ddr3_family(ctx);
+        vref = is_ddr3_family(ctx) ? 0x0eU : 0U;
 
     rank_bak = u1GetRank(ctx);
     for (rank = 0; (U32)rank < raw_u32(ctx, 0x08); rank++) {

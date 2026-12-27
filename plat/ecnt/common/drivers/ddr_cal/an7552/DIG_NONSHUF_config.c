@@ -245,7 +245,7 @@ static void DIG_NONSHUF_DCM_config(void *ctx, U32 dcm_en)
     U32 inv = (dcm_en == 0U) ? 1U : 0U;
     U32 val;
 
-    val = (dcm_en == 0U) ? 0x060ffe00U : 0x02000000U;
+    val = (dcm_en == 0U) ? 0x060bfe00U : 0x02000000U;
     val |= 0x100U;
     vPhyByteIO32WriteMsk(ctx, 0x0100066cU, val, 0x065fff00U);
 

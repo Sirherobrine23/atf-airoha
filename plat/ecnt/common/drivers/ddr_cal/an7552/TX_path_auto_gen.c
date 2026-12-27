@@ -142,7 +142,7 @@ void get_TX_path_config(void *config_, U8 shuffle, U8 byte)
         config[0x46] = 0;
 
         config[0x05] = DUTTopSetGlobal[9] != 0U;
-        config[0x06] = (U8)MEM_TYPE;
+        config[0x06] = DUTTopSetGlobal[9] != 0U ? (U8)MEM_TYPE : 0U;
         config[0x45] = 1;
         config[0x00] = 1;
 
@@ -642,6 +642,8 @@ void TX_PATH_config(void *ctx, void *rg_, U32 channel, U32 byte)
         src = special_lane ? b : a;
         value = (src << 8) | (src << 16);
         vPhyByteIO32WriteMsk(ctx, 0x11600a20U, value, 0x003f3f00U);
+        src = special_lane ? b : b;
+        value = (src << 8) | (src << 16);
         vPhyByteIO32WriteMsk(ctx, 0x19600aa0U, value, 0x003f3f00U);
 
         value = (raw_u32(rg, ro + 0x70) & 0x1fffU) |

@@ -226,19 +226,19 @@ U64 dramc_main(void)
 
 		if (gpio_31 == 0U) {
 			Init_DRAM(3U, 0U, 0U, 1U);
-			if (gpio_32 != 0U) {
+			if (gpio_32 == 0U) {
 				*mmio32(RBUS_REG) = (*mmio32(RBUS_REG) & 0x7ffd43f8U) | 0x80001004U;
 				*mmio32(RBUS_EN_REG) = 1U;
-			} else {
+			} else if (gpio_32 == 1U) {
 				*mmio32(RBUS_REG) = (*mmio32(RBUS_REG) & 0x7ffd43f8U) | 0x80001805U;
 				*mmio32(RBUS_EN_REG) = 0U;
 			}
 		} else {
 			Init_DRAM(4U, 0U, 0U, 1U);
-			if (gpio_32 != 0U) {
+			if (gpio_32 == 0U) {
 				*mmio32(RBUS_REG) = (*mmio32(RBUS_REG) & 0x7ffd43f8U) | 0x80000404U;
 				*mmio32(RBUS_EN_REG) = 1U;
-			} else {
+			} else if (gpio_32 == 1U) {
 				*mmio32(RBUS_REG) = (*mmio32(RBUS_REG) & 0x7ffd43f8U) | 0x8000b005U;
 				*mmio32(RBUS_EN_REG) = 0U;
 			}
