@@ -246,6 +246,6 @@ U64 dramc_main(void)
 	}
 
 	dram_size = (U64)dramc_probe_size();
-	printf("DRAM FLOW DONE!!!\n");
+	printf("DRAM FLOW DONE!!! size=%u MiB\n", (unsigned int)(dram_size >> 20));
 	return dram_size;
 }

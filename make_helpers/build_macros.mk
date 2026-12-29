@@ -659,12 +659,20 @@ $(BIN): $(ELF) | $$$$(@D)/
 	$(s)echo
 ifeq ($(IMAGE_BL22),1)
 	$$(q)if [ "$$(basename $$(notdir $$@))" = "bl2" ] ; then \
-		$(TOOLS_DIR)/lzma e $$@ bl22.lzma ; \
+		if [ -x "$(TOOLS_DIR)/lzma" ] ; then \
+			$(TOOLS_DIR)/lzma e $$@ bl22.lzma ; \
+		else \
+			xz --format=lzma -c $$@ > bl22.lzma ; \
+		fi ; \
 	fi
 endif
 ifeq ($(IMAGE_BL23),1)
 	$$(q)if [ "$$(basename $$(notdir $$@))" = "bl2" ] ; then \
-		$(TOOLS_DIR)/lzma e $$@ bl23.lzma ; \
+		if [ -x "$(TOOLS_DIR)/lzma" ] ; then \
+			$(TOOLS_DIR)/lzma e $$@ bl23.lzma ; \
+		else \
+			xz --format=lzma -c $$@ > bl23.lzma ; \
+		fi ; \
 	fi
 endif
 ifeq ($(IMAGE_BL21),1)

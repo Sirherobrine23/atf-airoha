@@ -54,7 +54,9 @@ int lzmaBuffToBuffDecompress(uintptr_t *inStream, size_t length, uintptr_t *outS
 	SizeT outSizeHigh = 0;
 	SizeT outProcessed = MAX_SIZE;
 	ELzmaStatus state;
-	SizeT compressedSize = (SizeT)(length - LZMA_PROPS_SIZE);
+	ELzmaFinishMode finishMode = LZMA_FINISH_END;
+	SizeT compressedSize = (length > LZMA_DATA_OFFSET) ?
+			       (SizeT)(length - LZMA_DATA_OFFSET) : 0;
 
 	zalloc_start = work_buf;
 	zalloc_end = work_buf + work_len;
@@ -79,23 +81,31 @@ int lzmaBuffToBuffDecompress(uintptr_t *inStream, size_t length, uintptr_t *outS
 		}
 	}
 
-	if ((outSizeHigh != 0) || (outSize > outProcessed)) {
+	if ((outSize == 0xffffffffU) && (outSizeHigh == 0xffffffffU)) {
+		/* Streamed LZMA (e.g. xz --format=lzma / xz-utils) with EOS marker */
+		outProcessed = (uncompressedSize != 0U && uncompressedSize < MAX_SIZE) ?
+			       uncompressedSize : MAX_SIZE;
+		finishMode = LZMA_FINISH_ANY;
+	} else if ((outSizeHigh != 0) || (outSize > outProcessed)) {
 		return SZ_ERROR_DATA;
+	} else {
+		outProcessed = outSize;
 	}
-
-	outProcessed = outSize;
 
 	g_Alloc.Alloc = SzAlloc;
 	g_Alloc.Free = SzFree;
 
 	res = LzmaDecode((Byte *) *outStream, &outProcessed,
 			 ((Byte *) *inStream) + LZMA_DATA_OFFSET, &compressedSize,
-			 ((Byte *) *inStream) , LZMA_PROPS_SIZE, LZMA_FINISH_END, &state, &g_Alloc);
+			 ((Byte *) *inStream) , LZMA_PROPS_SIZE, finishMode, &state, &g_Alloc);
 	INFO("LZMA: Uncompresed ................ 0x%zx\n", outProcessed);
 
 	VERBOSE("\033[33;1m 	decompressed data=> 0x%x-0x%x-0x%x-0x%x    \n\033[0m",*p,*(p+1), *(p+2), *(p+3));
 	if (res != SZ_OK) {
-		ERROR("LZMA: res %d state %d\n", res, state);
+		const unsigned char *s = (const unsigned char *)(*inStream);
+		ERROR("LZMA: res %d state %d src=0x%lx len=0x%zx dst=0x%lx hdr=%02x%02x%02x%02x%02x%02x%02x%02x\n",
+		      res, state, (unsigned long)*inStream, length, (unsigned long)*outStream,
+		      s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]);
 	}
 
 	*outStream = round_up(*outStream + outProcessed, sizeof(uintptr_t ));
