@@ -13,6 +13,14 @@ extern U8 u1MaType;
 extern void Init_Dram_Ctx_By_Type(void *ctx, U32 type);
 extern void print_dram_type_info(void *ctx);
 extern void DramcBroadcastOnOff(U32 on);
+extern void vAutoRefreshSwitch(void *ctx, U8 option);
+extern U32 DramcWriteLeveling(void *ctx);
+extern U32 dramc_rx_dqs_gating_cal(void *ctx);
+extern U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay);
+extern U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable);
+extern U32 Get_Vref_Calibration_OnOff(void *ctx);
+extern U32 DramcRxdatlatCal(void *ctx);
+extern void DramcModifiedRefreshMode(void *ctx);
 extern void vSetDFSFreqSelByTable(void *ctx, void *pFreqTable);
 extern void DVFSSettings(void *ctx);
 extern void MPLLInit(void *ctx);
@@ -177,6 +185,23 @@ static void vAfterCalibration(void *ctx)
     vIO32WriteMsk_All(ctx, 0x00000248U, 0U, 0x00000020U);
 }
 
+/* 0x08015778: full channel calibration sequence */
+void vDramCalibrationAllChannel(void *ctx)
+{
+    vAutoRefreshSwitch(ctx, 0U);
+    DramcWriteLeveling(ctx);
+    dramc_rx_dqs_gating_cal(ctx);
+    DramcRxWindowPerbitCal(ctx, 0U, (const U8 *)0);
+    DramcTxWindowPerbitCal(ctx, 2U, 0U);
+    if (Get_Vref_Calibration_OnOff(ctx) == 1U)
+        DramcTxWindowPerbitCal(ctx, 0U, 1U);
+    DramcTxWindowPerbitCal(ctx, 0U, 0U);
+    DramcTxWindowPerbitCal(ctx, 1U, 0U);
+    DramcRxdatlatCal(ctx);
+    DramcRxWindowPerbitCal(ctx, 1U, 0U);
+    DramcModifiedRefreshMode(ctx);
+}
+
 /* 0x08015778 */
 void Init_DRAM(U32 dram_type, U32 a1, U32 a2, U32 a3)
 {
@@ -208,7 +233,7 @@ void Init_DRAM(U32 dram_type, U32 a1, U32 a2, U32 a3)
     if (is_ddr4_family(ctx))
         vIO32WriteMsk(ctx, 0x00201684U, 8U, 8U);
 
-    DVFSSettings(ctx);
+    vDramCalibrationAllChannel(ctx);
     vAfterCalibration(ctx);
     DramcRunTimeConfig(ctx);
 
