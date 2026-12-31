@@ -330,7 +330,7 @@ void DramcRunTimeConfig(void *ctx)
     DramcRefreshRateDeBounceEnable(ctx);
     vAutoRefreshSwitch(ctx, 1);
     vPhyByteIO32WriteMsk_All(ctx, 0x010006bcU, 0x02000000U, 0x03000000U);
-    vIO32WriteMsk(ctx, 0x0000017cU, 0, 1);
+    vIO32WriteMsk(ctx, 0x0000017cU, 1, 1);
 }
 
 
