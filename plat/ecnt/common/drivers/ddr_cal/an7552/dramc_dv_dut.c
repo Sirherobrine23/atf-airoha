@@ -29,10 +29,13 @@ void DramcDUTTopSet(void *ctx)
     U32 type = raw_u32(ctx, 0x18);
     U32 mode73 = 0;
 
-    if (type == 3U || pkg_type == 0U || (pkg_type == 1U && gpio_31 == 0U))
-        raw_set_u32(ctx, 0x44, 0x10U);
-    else if (pkg_type == 1U && gpio_31 != 0U)
-        raw_set_u32(ctx, 0x44, 0x20U);
+    if (type == 3U) {
+        raw_set_u32(ctx, 0xb0, 0U);
+        raw_set_u32(ctx, 0x44, (pkg_type == 0U) ? 8U : 16U);
+    } else {
+        raw_set_u32(ctx, 0xb0, (pkg_type == 0U) ? 2U : 1U);
+        raw_set_u32(ctx, 0x44, (pkg_type == 0U) ? 8U : 16U);
+    }
 
     d[0xae] = 0; d[0xad] = 0;
     d[0xb3] = (U8)(MEM_TYPE >> 0); d[0xb4] = (U8)(MEM_TYPE >> 8);

@@ -311,8 +311,6 @@ void DramcInit_DutyCalibration(void *ctx)
     U32 broadcast = GetDramcBroadcast();
     U8 ch;
 
-    CKE_FIX_ON(ctx, 1, 0);
-    CKE_FIX_ON(ctx, 0, 0);
     DramcBroadcastOnOff(0);
     for (ch = 0; (U32)ch < raw_u32(ctx, 0x00); ch++) {
         vSetPHY2ChannelMapping(ctx, ch);

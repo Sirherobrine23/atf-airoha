@@ -471,13 +471,13 @@ void DramcImpedanceByEfuse(void *ctx)
     U8 fuse7 = 0;
 
     if (is_ddr4_family(ctx)) {
-        Dramc_efuse_read_parse(0x29dU, 7, &fuse6);
-        Dramc_efuse_read_parse(0x296U, 7, &fuse7);
+        Dramc_efuse_read_parse(0x2d0U, 7, &fuse6);
+        Dramc_efuse_read_parse(0x2c9U, 7, &fuse7);
     } else {
         if (!is_ddr3_family(ctx))
             return;
-        Dramc_efuse_read_parse(0x28fU, 7, &fuse6);
-        Dramc_efuse_read_parse(0x288U, 7, &fuse7);
+        Dramc_efuse_read_parse(0x2c2U, 7, &fuse6);
+        Dramc_efuse_read_parse(0x2bbU, 7, &fuse7);
     }
 
     if ((fuse6 >> 6) & 1U) {
@@ -514,12 +514,12 @@ void DramcDRVinitSetting(void *ctx)
         vPhyByteIO32WriteMsk(ctx, 0x090004bcU, 0x1e1e1616U, 0x3f3f3f3fU);
         vPhyByteIO32WriteMsk(ctx, 0x090004c0U, 0x16161616U, 0x3f3f3f3fU);
         vPhyByteIO32WriteMsk(ctx, 0x090004c4U, 0x00001e1eU, 0x00003f3fU);
-        vPhyByteIO32WriteMsk(ctx, 0x1100053cU, 0x24242626U, 0x3f3f3f3fU);
-        vPhyByteIO32WriteMsk(ctx, 0x11000544U, 0x00002424U, 0x00003f3fU);
-        vPhyByteIO32WriteMsk(ctx, 0x190005bcU, 0x24242626U, 0x3f3f3f3fU);
-        vPhyByteIO32WriteMsk(ctx, 0x012010d0U, 0x318c6318U, 0x3fffffffU);
-        vPhyByteIO32WriteMsk(ctx, 0x012010d4U, 0x31842108U, 0x3fffffffU);
-        vPhyByteIO32WriteMsk(ctx, 0x190005c4U, 0x00002424U, 0x00003f3fU);
+        vPhyByteIO32WriteMsk(ctx, 0x1100053cU, 0x1e1e1e1eU, 0x3f3f3f3fU);
+        vPhyByteIO32WriteMsk(ctx, 0x11000544U, 0x00001e1eU, 0x00003f3fU);
+        vPhyByteIO32WriteMsk(ctx, 0x190005bcU, 0x1e1e1e1eU, 0x3f3f3f3fU);
+        vPhyByteIO32WriteMsk(ctx, 0x012010d0U, 0x1ad6b5adU, 0x3fffffffU);
+        vPhyByteIO32WriteMsk(ctx, 0x012010d4U, 0x1ad42108U, 0x3fffffffU);
+        vPhyByteIO32WriteMsk(ctx, 0x190005c4U, 0x00001e1eU, 0x00003f3fU);
         return;
     }
 
@@ -689,7 +689,8 @@ void dle_factor_handler(void *ctx, U8 value)
     U32 gt7 = (value > 7U) ? 1U : 0U;
     U32 gt13 = (value > 13U) ? 1U : 0U;
     U32 gt18 = (value > 18U) ? 1U : 0U;
-    U32 range = gt18 | (gt13 << 3) | (gt13 << 2) | (gt7 << 1) | (gt7 << 4);
+    U32 range = gt18 | (gt18 << 1) | (gt13 << 2) | (gt13 << 3) |
+                (gt7 << 4) | (gt7 << 5);
 
     vPhyByteIO32WriteMsk_All(ctx, 0x012010b8U, packed, 0x1f1f1fU);
     vPhyByteIO32WriteMsk_All(ctx, 0x0020168cU, range, 0x3fU);
@@ -739,7 +740,10 @@ U32 DramcRxdatlatCal(void *ctx)
     for (;;) {
         dle_factor_handler(ctx, (U8)phase);
 
-        if (DramcEngine2Run(ctx, 0, raw_u8(ctx, 0x50)) != 0) {
+        U32 cmp = DramcEngine2Run(ctx, 0, raw_u8(ctx, 0x50));
+        if (raw_u32(ctx, 0x44) == 8U)
+            cmp &= 0xffU;
+        if (cmp != 0) {
             if (state == 1U)
                 state = 0xffU;
         } else if (state != 0xffU) {
@@ -879,13 +883,13 @@ void O1PathOnOff(void *ctx, U32 enable)
     }
 
     vPhyByteWriteFldAlign(ctx, 0x9100050cU, enable, 0x00040109U, 1U);
-    vIO32WriteMsk_All(ctx, 0x91000500U, enable, 3U);
+    vIO32WriteMsk_All(ctx, 0x9100050cU, enable, 3U);
     vPhyByteWriteFldAlign(ctx, 0x9900058cU, enable, 0x00040109U, 1U);
-    vIO32WriteMsk_All(ctx, 0x99000580U, enable, 3U);
+    vIO32WriteMsk_All(ctx, 0x9900058cU, enable, 3U);
 
     combo = bit1 | (U32)(U8)(enable << 7) | ((enable << 5) & 0x20U);
-    vPhyByteIO32WriteMsk_All(ctx, 0x9100050cU, combo, 0xa2U);
-    vPhyByteIO32WriteMsk_All(ctx, 0x9900058cU, combo, 0xa2U);
+    vPhyByteIO32WriteMsk_All(ctx, 0x91000500U, combo, 0xa2U);
+    vPhyByteIO32WriteMsk_All(ctx, 0x99000580U, combo, 0xa2U);
 
     vPhyByteWriteFldAlign(ctx, 0x91000528U, enable, 0x0004011dU, 1U);
     vPhyByteWriteFldAlign(ctx, 0x990005a8U, enable, 0x0004011dU, 1U);
@@ -918,7 +922,7 @@ void vSetDramMRWriteLevelingOnOff(void *ctx, U32 enable)
     *mr1_shadow = value;
 
     if (is_ddr3_family(ctx)) {
-        if (rank == 1U)
+        if (enable == 1U)
             DramcModeRegWriteByRank(ctx, (U8)rank, 2,
                                      (U16)(*mr2_shadow & ~0x600U));
         DramcModeRegWriteByRank(ctx, (U8)rank, 1, value);
@@ -927,7 +931,7 @@ void vSetDramMRWriteLevelingOnOff(void *ctx, U32 enable)
     } else {
         if (!is_ddr4_family(ctx))
             return;
-        if (rank == 1U)
+        if (enable == 1U)
             DramcModeRegWriteByRank(ctx, (U8)rank, 2,
                                      (U16)(*mr2_shadow & ~0xe00U));
         DramcModeRegWriteByRank(ctx, (U8)rank, 1, value);
@@ -1073,7 +1077,9 @@ U32 DramcWriteLeveling(void *ctx)
     vIO32WriteMsk(ctx, 0x158U, 0x28000U, 0x3c000U);
     vIO32WriteMsk(ctx, 0x14cU, 0x20U, 0x20U);
     data_width = raw_u32(ctx, 0x44);
-    vIO32WriteMsk(ctx, 0x14cU, ((data_width == 0x20U) ? 0xfU : 3U) << 8, 0xf00U);
+    vIO32WriteMsk(ctx, 0x14cU,
+                  ((data_width == 0x20U) ? 0xfU : ((data_width == 0x10U) ? 3U : 1U)) << 8,
+                  0xf00U);
     udelay(1);
 
     data_width = raw_u32(ctx, 0x44);
@@ -1093,12 +1099,12 @@ U32 DramcWriteLeveling(void *ctx)
         }
 
         if (round == 0) {
-            vIO32WriteMsk_All(ctx, 0x11600a20U, 0, 0x3f000000U);
-            vIO32WriteMsk_All(ctx, 0x19600aa0U, 0, 0x3f000000U);
-        } else {
             U32 v = u4Dram_Register_Read(ctx, 0x096009a0U) & 0x3f000000U;
 
             vIO32WriteMsk_All(ctx, 0x096009a0U, v, 0x3f000000U);
+        } else {
+            vIO32WriteMsk_All(ctx, 0x11600a20U, 0, 0x3f000000U);
+            vIO32WriteMsk_All(ctx, 0x19600aa0U, 0, 0x3f000000U);
         }
 
         vIO32WriteMsk(ctx, 0x14cU, 0x80U, 0x80U);

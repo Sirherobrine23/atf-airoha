@@ -289,7 +289,7 @@ void calculate_TX_path_rg_val(void *config_, void *rg_, U8 byte, U8 shuffle)
             b0 -= (U32)config[0x07] * config[0x4c];
             b0 += config[0x4c] * ((U32)config[0x78] * config[0x05]);
             b0 += 2U * config[0x03] * outer_word;
-            b0 += numer[k] / unit;
+            b0 += raw_u32(config, 0x14 + 4U * k) / unit;
             if (MEM_TYPE == 6U && DUTTopSetGlobal[0x77] == 1U &&
                 shuffle == 1U)
                 b0 += 4U;
@@ -299,7 +299,7 @@ void calculate_TX_path_rg_val(void *config_, void *rg_, U8 byte, U8 shuffle)
                 (MEM_TYPE == 6U && DUTTopSetGlobal[0x77] == 1U &&
                  shuffle == 1U)) {
                 raw_set_u32(rg, 0xd0 + 4U * k,
-                            (numer[k] << 5) / unit);
+                            (raw_u32(config, 0x14 + 4U * k) << 5) / unit);
             } else if (MEM_TYPE != 2U) {
                 U32 mode = DUTShufConfigGlobal[(U32)byte * 0x26U + 7U];
                 switch (mode) {
@@ -694,7 +694,7 @@ void TX_PATH_config(void *ctx, void *rg_, U32 channel, U32 byte)
                                      d4 << 24, 0x3f000000U);
             } else {
                 vPhyByteIO32WriteMsk(ctx, 0x11600a20U,
-                                     d4 << 24, 0x3f000000U);
+                                     d0 << 24, 0x3f000000U);
                 vPhyByteIO32WriteMsk(ctx, 0x19600aa0U,
                                      d4 << 24, 0x3f000000U);
             }
@@ -707,10 +707,7 @@ void TX_PATH_config(void *ctx, void *rg_, U32 channel, U32 byte)
         }
 
         f1 = (U32)(rg[0xf1] & 0x3fU) << 16;
-        if (pkg_type == 0U)
-            value = f1 | 0x04000000U;
-        else
-            value = f1 | 0x13000000U;
+        value = f1 | 0x0e000000U;
         vPhyByteIO32WriteMsk(ctx, 0x096009a0U,
                              value, 0x3f3f3f00U);
 

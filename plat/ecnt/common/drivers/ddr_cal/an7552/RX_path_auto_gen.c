@@ -318,7 +318,7 @@ void calculate_RX_path_rg_val(void *config_, void *rg_, U8 channel)
         } else {
             d = (p - ref) * base_step;
             raw_set_u32(rg, 0x54,
-                        d > 2000U ? A_div_B_RU(d - 2000U, ui_step) : 0U);
+                        d <= 2000U ? A_div_B_RU(2000U - d, ui_step) : 0U);
         }
     }
 

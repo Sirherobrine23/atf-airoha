@@ -10,6 +10,7 @@ extern void vSetPHY2ChannelMapping(void *ctx, U32 channel);
 extern void vPhyByteIO32WriteMsk(void *ctx, U32 reg, U32 value, U32 mask);
 extern void vPhyByteWriteFldAlign(void *ctx, U32 reg, U32 value,
                                   U32 field, U32 all_channels);
+extern U32 u4Dram_Register_Read(void *ctx, U32 reg);
 extern void vIO32WriteMsk(void *ctx, U32 reg, U32 value, U32 mask);
 
 void MD32_initializaton_ch(void *ctx, U32 channel)
@@ -44,8 +45,13 @@ void MD32_initializaton_ch(void *ctx, U32 channel)
     vPhyByteIO32WriteMsk(ctx, 0x02047038U, 0x00000000U, 0x01000000U);
     vPhyByteIO32WriteMsk(ctx, 0x02047020U, 0x00000000U, 0x10000000U);
     vPhyByteIO32WriteMsk(ctx, 0x0204700cU, 0x00000000U, 0x40000000U);
-    vPhyByteIO32WriteMsk(ctx, 0x02047004U, 0x00c00ffcU, 0x00c00ffcU);
-    vPhyByteIO32WriteMsk(ctx, 0x02047038U, 0x0000003fU, 0x0000003fU);
+    if (top[0xad] == 1U) {
+        vPhyByteIO32WriteMsk(ctx, 0x02047004U, 0x00400554U, 0x00c00ffcU);
+        vPhyByteIO32WriteMsk(ctx, 0x02047038U, 0x00000015U, 0x0000003fU);
+    } else {
+        vPhyByteIO32WriteMsk(ctx, 0x02047004U, 0x00c00ffcU, 0x00c00ffcU);
+        vPhyByteIO32WriteMsk(ctx, 0x02047038U, 0x0000003fU, 0x0000003fU);
+    }
     vPhyByteIO32WriteMsk(ctx, 0x02047000U, 0x00000008U, 0x00000008U);
     vPhyByteIO32WriteMsk(ctx, 0x02047000U, 0x00000000U, 0x00000008U);
     vPhyByteIO32WriteMsk(ctx, 0x02047010U, 0x0010083eU, 0x0010083eU);
@@ -71,7 +77,7 @@ void MD32_initializaton_ch(void *ctx, U32 channel)
     vIO32WriteMsk(ctx, 0x02042070U, 0x00020000U, 0xffffffffU);
 
     if (top[0xad] == 1U)
-        vPhyByteIO32WriteMsk(ctx, 0x02047000U, 0x00000010U, 0x00000010U);
+        vIO32WriteMsk(ctx, 0x02047000U, 0x00000010U, 0x00000010U);
 
     vPhyByteIO32WriteMsk(ctx, 0x02043000U, 0x00000000U, 0x00001000U);
     vPhyByteIO32WriteMsk(ctx, 0x02043008U, 0x00000010U, 0x00000fffU);
@@ -81,6 +87,24 @@ void MD32_initializaton_ch(void *ctx, U32 channel)
 
     if (top[0x8d] == 1U)
         vPhyByteIO32WriteMsk(ctx, 0x02047000U, 0x00000004U, 0x00000004U);
+
+    if (top[0x07] == 1U) {
+        vPhyByteIO32WriteMsk(ctx, 0x020401a8U, 0x00000002U, 0x00000002U);
+        vPhyByteIO32WriteMsk(ctx, 0x020401a8U, 0x00000004U, 0x00000004U);
+        vPhyByteIO32WriteMsk(ctx, 0x0100084cU, 0x06000000U, 0xffff0000U);
+        vPhyByteIO32WriteMsk(ctx, 0x00000168U, 0x00400000U, 0x00400000U);
+
+        vIO32WriteMsk(ctx, 0x02042024U, 0x00000002U, 0xffffffffU);
+        vIO32WriteMsk(ctx, 0x02042034U, 0x00000002U, 0xffffffffU);
+        vIO32WriteMsk(ctx, 0x020420a4U, 0x00000002U, 0xffffffffU);
+
+        if (top[0xad] == 1U) {
+            vIO32WriteMsk(ctx, 0x010008a4U, 0x00000000U, 0x0003f000U);
+            vIO32WriteMsk(ctx, 0x010008a4U, 0x00000000U, 0x00fc0000U);
+        } else if ((u4Dram_Register_Read(ctx, 0x00000000U) & 0x01000000U) != 0U) {
+            vPhyByteIO32WriteMsk(ctx, 0x01000850U, 0x00000004U, 0x0000ffffU);
+        }
+    }
 
     vSetPHY2ChannelMapping(ctx, 0U);
 }

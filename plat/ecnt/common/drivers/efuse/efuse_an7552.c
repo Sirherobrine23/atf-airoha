@@ -122,8 +122,8 @@ void en7523_packageID_init(void)
 {
 	uint16_t raw = (uint16_t)ef_read_byte(0) |
 		       ((uint16_t)ef_read_byte(1) << 8);
-	unsigned int id = ((raw & 0x08U) != 0U) ? ((raw >> 9) & 0x1fU)
-						: ((raw >> 4) & 0x1fU);
+	unsigned int id = ((raw & 0x40U) != 0U) ? ((raw >> 11) & 0x0fU)
+						: ((raw >> 7) & 0x0fU);
 
 	SET_PACKAGE_ID(id);
 }
