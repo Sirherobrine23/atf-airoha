@@ -1596,77 +1596,42 @@ void TxWinTransferDelayToUIPI(void *ctx, U16 delay, U8 center_adjust, U8 *out)
 void TXSetDelayReg_DQ(void *ctx, U8 update_ui, const U8 *arr)
 {
     if (update_ui != 0U) {
-        U32 v1 = ((U32)arr[0] & 0xfU) | ((U32)arr[0x1b] << 28);
+        U32 v1 = ((U32)arr[0] & 0xfU) |
+                 ((U32)(U8)(arr[1] << 4)) |
+                 (((U32)arr[12] << 16) & 0xf0000U) |
+                 (((U32)arr[13] << 20) & 0xf00000U);
+        U32 v2 = ((U32)arr[2] & 0xfU) |
+                 ((U32)(U8)(arr[3] << 4)) |
+                 (((U32)arr[14] << 16) & 0xf0000U) |
+                 (((U32)arr[15] << 20) & 0xf00000U);
 
-        v1 |= (U32)(U8)(arr[1] << 4);
-        v1 |= ((U32)arr[2] << 8) & 0xf00U;
-        v1 |= ((U32)arr[3] << 12) & 0xf000U;
-        v1 |= ((U32)arr[0x18] << 16) & 0xf0000U;
-        v1 |= ((U32)arr[0x19] << 20) & 0xf00000U;
-        v1 |= ((U32)arr[0x1a] << 24) & 0xf000000U;
-        vPhyByteWriteFldAlign(ctx, 0x00601200U, v1, 0, 0);
-
-        {
-            U32 v2 = ((U32)arr[4] & 0xfU) | ((U32)arr[0x1f] << 28);
-
-            v2 |= (U32)(U8)(arr[5] << 4);
-            v2 |= ((U32)arr[6] << 8) & 0xf00U;
-            v2 |= ((U32)arr[7] << 12) & 0xf000U;
-            v2 |= ((U32)arr[0x1c] << 16) & 0xf0000U;
-            v2 |= ((U32)arr[0x1d] << 20) & 0xf00000U;
-            v2 |= ((U32)arr[0x1e] << 24) & 0xf000000U;
-            vPhyByteWriteFldAlign(ctx, 0x00601208U, v2, 0, 0);
-        }
+        vPhyByteIO32WriteMsk(ctx, 0x00601200U, v1, 0x00ff00ffU);
+        vPhyByteIO32WriteMsk(ctx, 0x00601208U, v2, 0x00ff00ffU);
     }
 
-    vIO32WriteMsk(ctx, 0x11600a20U, (U32)arr[8] << 8, 0x3f00U);
-    vIO32WriteMsk(ctx, 0x19600aa0U, (U32)arr[9] << 8, 0x3f00U);
-
-    if (raw_u32(ctx, 0x44) == 0x20U) {
-        __meta_backup_and_set(ctx, 0, 1);
-        vIO32WriteMsk(ctx, 0x11600a20U, (U32)arr[0xa] << 8, 0x3f00U);
-        vIO32WriteMsk(ctx, 0x19600aa0U, (U32)arr[0xb] << 8, 0x3f00U);
-        __meta_restore(ctx, 0);
-    }
+    vIO32WriteMsk(ctx, 0x11600a20U, (U32)arr[4] << 8, 0x3f00U);
+    vIO32WriteMsk(ctx, 0x19600aa0U, (U32)arr[5] << 8, 0x3f00U);
 }
 
-/* Same layout/pattern as TXSetDelayReg_DQ, offset 0xc bytes into the
- * same record and targeting the DQM delay-chain registers instead. */
+/* Same layout/pattern as TXSetDelayReg_DQ, targeting DQM delay-chain registers. */
 void TXSetDelayReg_DQM(void *ctx, U8 update_ui, const U8 *arr)
 {
     if (update_ui != 0U) {
-        U32 v1 = ((U32)arr[0xc] & 0xfU) | ((U32)arr[0x23] << 28);
+        U32 v1 = ((U32)arr[6] & 0xfU) |
+                 ((U32)(U8)(arr[7] << 4)) |
+                 (((U32)arr[16] << 16) & 0xf0000U) |
+                 (((U32)arr[17] << 20) & 0xf00000U);
+        U32 v2 = ((U32)arr[8] & 0xfU) |
+                 ((U32)(U8)(arr[9] << 4)) |
+                 (((U32)arr[18] << 16) & 0xf0000U) |
+                 (((U32)arr[19] << 20) & 0xf00000U);
 
-        v1 |= (U32)(U8)(arr[0xd] << 4);
-        v1 |= ((U32)arr[0xe] << 8) & 0xf00U;
-        v1 |= ((U32)arr[0xf] << 12) & 0xf000U;
-        v1 |= ((U32)arr[0x20] << 16) & 0xf0000U;
-        v1 |= ((U32)arr[0x21] << 20) & 0xf00000U;
-        v1 |= ((U32)arr[0x22] << 24) & 0xf000000U;
-        vPhyByteWriteFldAlign(ctx, 0x00601204U, v1, 0, 0);
-
-        {
-            U32 v2 = ((U32)arr[0x10] & 0xfU) | ((U32)arr[0x27] << 28);
-
-            v2 |= (U32)(U8)(arr[0x11] << 4);
-            v2 |= ((U32)arr[0x12] << 8) & 0xf00U;
-            v2 |= ((U32)arr[0x13] << 12) & 0xf000U;
-            v2 |= ((U32)arr[0x24] << 16) & 0xf0000U;
-            v2 |= ((U32)arr[0x25] << 20) & 0xf00000U;
-            v2 |= ((U32)arr[0x26] << 24) & 0xf000000U;
-            vPhyByteWriteFldAlign(ctx, 0x0060120cU, v2, 0, 0);
-        }
+        vPhyByteIO32WriteMsk(ctx, 0x00601204U, v1, 0x00ff00ffU);
+        vPhyByteIO32WriteMsk(ctx, 0x0060120cU, v2, 0x00ff00ffU);
     }
 
-    vIO32WriteMsk(ctx, 0x11600a20U, (U32)arr[0x14] << 16, 0x3f0000U);
-    vIO32WriteMsk(ctx, 0x19600aa0U, (U32)arr[0x15] << 16, 0x3f0000U);
-
-    if (raw_u32(ctx, 0x44) == 0x20U) {
-        __meta_backup_and_set(ctx, 0, 1);
-        vIO32WriteMsk(ctx, 0x11600a20U, (U32)arr[0x16] << 16, 0x3f0000U);
-        vIO32WriteMsk(ctx, 0x19600aa0U, (U32)arr[0x17] << 16, 0x3f0000U);
-        __meta_restore(ctx, 0);
-    }
+    vIO32WriteMsk(ctx, 0x11600a20U, (U32)arr[10] << 16, 0x3f0000U);
+    vIO32WriteMsk(ctx, 0x19600aa0U, (U32)arr[11] << 16, 0x3f0000U);
 }
 
 /* Per-bit TX delay window: {start,end} of the currently-open passing run
@@ -1716,7 +1681,7 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
     U16 min_mid[4];
     U16 max_mid[4];
     U8 tmp[5];
-    U8 arr[0x28];
+    U8 arr[20];
     U32 saved_rank;
     U32 rank;
     U32 mck2ui_shift;
@@ -1773,7 +1738,7 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
                 + ((hw1 >> (lane * 4U)) & 7U);
 
         v = v << phase_shift;
-        v = (U16)(v + (U32)wrlevel_dqs_final_delay[lane + rank * 4U]);
+        v = (U16)(v + (U32)wrlevel_dqs_final_delay[lane + rank * 2U]);
         if (min_delay >= v)
             min_delay = v;
     }
@@ -1806,7 +1771,7 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
         U32 sum_width = 0;
 
         if (vref_scan_enable)
-            DramcTXSetVref(ctx, 1, (U8)vref_code);
+            DramcTXSetVref(ctx, 0, (U8)vref_code);
 
         for (bit = 0; bit < data_width; bit++) {
             bufA[bit].start = 0x7fff;
@@ -1826,16 +1791,16 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
             for (lane = 0; lane < lane_count; lane++) {
                 if (update_ui) {
                     arr[lane] = tmp[0];
-                    arr[lane + 4] = tmp[1];
-                    arr[lane + 0x18] = tmp[3];
-                    arr[lane + 0x1c] = tmp[4];
-                    arr[lane + 0xc] = tmp[0];
-                    arr[lane + 0x10] = tmp[1];
-                    arr[lane + 0x20] = tmp[3];
-                    arr[lane + 0x24] = tmp[4];
+                    arr[lane + 2] = tmp[1];
+                    arr[lane + 12] = tmp[3];
+                    arr[lane + 14] = tmp[4];
+                    arr[lane + 6] = tmp[0];
+                    arr[lane + 8] = tmp[1];
+                    arr[lane + 16] = tmp[3];
+                    arr[lane + 18] = tmp[4];
                 }
-                arr[lane + 8] = tmp[2];
-                arr[lane + 0x14] = tmp[2];
+                arr[lane + 4] = tmp[2];
+                arr[lane + 10] = tmp[2];
             }
 
             if (cal_type == 0U || cal_type == 2U)
@@ -2043,17 +2008,17 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
 
         TxWinTransferDelayToUIPI(ctx, (U16)final_dq, 1, tmp);
         arr[lane] = tmp[0];
-        arr[lane + 4] = tmp[1];
-        arr[lane + 8] = tmp[2];
-        arr[lane + 0x18] = tmp[3];
-        arr[lane + 0x1c] = tmp[4];
+        arr[lane + 2] = tmp[1];
+        arr[lane + 4] = tmp[2];
+        arr[lane + 12] = tmp[3];
+        arr[lane + 14] = tmp[4];
 
         TxWinTransferDelayToUIPI(ctx, (U16)final_dqm, 1, tmp);
-        arr[lane + 0xc] = tmp[0];
-        arr[lane + 0x10] = tmp[1];
-        arr[lane + 0x14] = tmp[2];
-        arr[lane + 0x20] = tmp[3];
-        arr[lane + 0x24] = tmp[4];
+        arr[lane + 6] = tmp[0];
+        arr[lane + 8] = tmp[1];
+        arr[lane + 10] = tmp[2];
+        arr[lane + 16] = tmp[3];
+        arr[lane + 18] = tmp[4];
     }
 
     vSetRank(ctx, raw_u8(ctx, 0xc));
@@ -2337,11 +2302,11 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
             threshold = (freq < 0x320U) ? -127 : -63;
     }
 
-    if (mode_sel == 0U) {
+    if (mode_sel != 0U) {
         S32 v = (S32)s2RxDelayPreCal - 10;
 
-        if (v < -126)
-            v = -126;
+        if (v < -127)
+            v = -127;
         threshold = v;
         step = 2;
     } else {
@@ -2399,11 +2364,12 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
         }
 
         uiDelay = threshold;
-        sweep_start_minus1 = threshold - 1;
         sweep_end_minus_step = 0x3f - (S32)step;
 
         while (uiDelay <= 0x3f) {
             U32 fail_bitmap;
+
+            sweep_start_minus1 = uiDelay - 1;
 
             if (uiDelay <= 0) {
                 U32 v = (U32)(U8)(-uiDelay);
@@ -2481,7 +2447,7 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
                 U32 all_bits_mask = (data_width == 0x20U) ? 0xffffffffU : 0xffffU;
 
                 if (done_mask == all_bits_mask) {
-                    if (mode_sel == 0U)
+                    if (mode_sel == 1U)
                         vSetCalibrationResult(ctx, 0xd, 0);
                     if ((all_bits_mask & ~fail_bitmap) != 0U)
                         goto rx_all_done;
@@ -2603,9 +2569,9 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
             magnitude[lane] = (min_delta <= 0) ? (U32)(-min_delta) : 0U;
 
             for (bit = 0; bit < 8U; bit++) {
-                U16 v = (U16)(best[base_bit].delta + (S32)magnitude[lane]);
+                U16 v = (U16)(best[base_bit + bit].delta + (S32)magnitude[lane]);
 
-                best[base_bit].raw8 = v;
+                best[base_bit + bit].raw8 = v;
                 sum = (U16)(sum + v);
             }
             group_sum[lane] = (U32)sum >> 3;

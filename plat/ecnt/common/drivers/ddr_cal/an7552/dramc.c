@@ -179,6 +179,12 @@ static U32 dramc_probe_size(void)
 			v_base = *base;
 		}
 		if (v_base != 0x12345678U) {
+			if (size <= 0x02000000U) {
+				printf("DRAMC probe: size=0x%x base=0x%x probe=0x%x strap=0x%x rbus=0x%x fail=0x%x done=0x%x\n",
+				       size, v_base, v_probe, dramc_saved_strap,
+				       *mmio32(RBUS_REG), raw_u32(DramContext, 0x74U),
+				       raw_u32(DramContext, 0x7cU));
+			}
 			if (v_base == v_probe)
 				break;
 			return 0U;
