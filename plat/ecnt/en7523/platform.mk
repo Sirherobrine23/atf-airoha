@@ -231,6 +231,7 @@ ifeq ($(IMAGE_BL22),1)
 				${ECNT_PLAT_SOC}/ecnt_bl2_setup.c					\
 				${ECNT_PLAT}/common/ecnt_bl2_mem_params_desc.c
 ifeq ($(TCSUPPORT_CPU_AN7552),1)
+	BL2_CFLAGS			+= -mthumb
 	PLAT_INCLUDES		+= -I${ECNT_PLAT}/common/drivers/ddr_cal/an7552
 	BL2_SOURCES			+= ${ECNT_PLAT}/common/drivers/efuse/$(EFUSE_DRIVER)				\
 				${ECNT_PLAT}/common/drivers/ddr_cal/an7552/Hal_io.c					\
