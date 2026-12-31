@@ -18,8 +18,7 @@ extern U32 vGet_Div_Mode(void *ctx);
 extern U32 is_ddr3_family(void *ctx);
 extern U32 is_ddr4_family(void *ctx);
 
-extern U32 pkg_type;
-extern U32 gpio_31;
+extern U32 gpio_32;
 
 
 void DramcDUTTopSet(void *ctx)
@@ -31,10 +30,10 @@ void DramcDUTTopSet(void *ctx)
 
     if (type == 3U) {
         raw_set_u32(ctx, 0xb0, 0U);
-        raw_set_u32(ctx, 0x44, (pkg_type == 0U) ? 8U : 16U);
+        raw_set_u32(ctx, 0x44, (gpio_32 == 0U) ? 8U : 16U);
     } else {
-        raw_set_u32(ctx, 0xb0, (pkg_type == 0U) ? 2U : 1U);
-        raw_set_u32(ctx, 0x44, (pkg_type == 0U) ? 8U : 16U);
+        raw_set_u32(ctx, 0xb0, (gpio_32 == 0U) ? 2U : 1U);
+        raw_set_u32(ctx, 0x44, (gpio_32 == 0U) ? 8U : 16U);
     }
 
     d[0xae] = 0; d[0xad] = 0;
@@ -55,7 +54,7 @@ void DramcDUTTopSet(void *ctx)
     d[0x8f] = 1; d[0x8a] = 1; d[0x87] = 1; d[0x82] = 3;
 
     if (is_ddr4_family(ctx)) {
-        U8 v = (gpio_31 == 0U && pkg_type == 0U) ? 2U : 1U;
+        U8 v = (gpio_32 == 0U) ? 2U : 1U;
         d[0x81] = v; d[0x80] = v;
     }
     if (is_ddr3_family(ctx)) {

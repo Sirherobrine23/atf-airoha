@@ -28,7 +28,6 @@ extern void vPhyByteWriteFldAlign(void *ctx, U32 reg, U32 value,
 extern void vIO32WriteMsk_All(void *ctx, U32 reg, U32 value, U32 mask);
 extern U32 is_ddr4_family(void *ctx);
 extern U32 is_ddr3_family(void *ctx);
-extern U32 pkg_type;
 extern int printf(const char *fmt, ...);
 extern void DramcTriggerRTSWCMD(void *ctx, void *opaque);
 extern void vSetCalibrationResult(void *ctx, U8 cal_type, U8 result);
@@ -524,65 +523,34 @@ void DramcDRVinitSetting(void *ctx)
     }
 
 #define W(_reg, _val, _mask) vIO32WriteMsk_All(ctx, (_reg), (_val), (_mask))
-    if (pkg_type == 0U) {
-        W(0x090004bcU, 0x00001e00U, 0x00003f00U);
-        W(0x090004bcU, 0x0000001eU, 0x0000003fU);
-        W(0x090004bcU, 0x26000000U, 0x3f000000U);
-        W(0x090004bcU, 0x00260000U, 0x003f0000U);
+    W(0x090004bcU, 0x00001e00U, 0x00003f00U);
+    W(0x090004bcU, 0x0000001eU, 0x0000003fU);
+    W(0x090004bcU, 0x26000000U, 0x3f000000U);
+    W(0x090004bcU, 0x00260000U, 0x003f0000U);
 
-        W(0x090004c0U, 0x00002600U, 0x00003f00U);
-        W(0x090004c0U, 0x00000026U, 0x0000003fU);
-        W(0x090004c0U, 0x26000000U, 0x3f000000U);
-        W(0x090004c0U, 0x00260000U, 0x003f0000U);
+    W(0x090004c0U, 0x00002600U, 0x00003f00U);
+    W(0x090004c0U, 0x00000026U, 0x0000003fU);
+    W(0x090004c0U, 0x26000000U, 0x3f000000U);
+    W(0x090004c0U, 0x00260000U, 0x003f0000U);
 
-        W(0x090004c4U, 0x00002600U, 0x00003f00U);
-        W(0x090004c4U, 0x00000026U, 0x0000003fU);
+    W(0x090004c4U, 0x00002600U, 0x00003f00U);
+    W(0x090004c4U, 0x00000026U, 0x0000003fU);
 
-        W(0x1100053cU, 0x00001e00U, 0x00003f00U);
-        W(0x1100053cU, 0x00000026U, 0x0000003fU);
-        W(0x1100053cU, 0x1e000000U, 0x3f000000U);
-        W(0x1100053cU, 0x00260000U, 0x003f0000U);
+    W(0x1100053cU, 0x00001e00U, 0x00003f00U);
+    W(0x1100053cU, 0x00000026U, 0x0000003fU);
+    W(0x1100053cU, 0x1e000000U, 0x3f000000U);
+    W(0x1100053cU, 0x00260000U, 0x003f0000U);
 
-        W(0x11000544U, 0x00001e00U, 0x00003f00U);
-        W(0x11000544U, 0x00000026U, 0x0000003fU);
+    W(0x11000544U, 0x00001e00U, 0x00003f00U);
+    W(0x11000544U, 0x00000026U, 0x0000003fU);
 
-        W(0x190005bcU, 0x00001e00U, 0x00003f00U);
-        W(0x190005bcU, 0x00000026U, 0x0000003fU);
-        W(0x190005bcU, 0x1e000000U, 0x3f000000U);
-        W(0x190005bcU, 0x00260000U, 0x003f0000U);
+    W(0x190005bcU, 0x00001e00U, 0x00003f00U);
+    W(0x190005bcU, 0x00000026U, 0x0000003fU);
+    W(0x190005bcU, 0x1e000000U, 0x3f000000U);
+    W(0x190005bcU, 0x00260000U, 0x003f0000U);
 
-        W(0x190005c4U, 0x00001e00U, 0x00003f00U);
-        W(0x190005c4U, 0x00000026U, 0x0000003fU);
-    } else {
-        W(0x090004bcU, 0x00001e00U, 0x00003f00U);
-        W(0x090004bcU, 0x0000001eU, 0x0000003fU);
-        W(0x090004bcU, 0x26000000U, 0x3f000000U);
-        W(0x090004bcU, 0x00260000U, 0x003f0000U);
-
-        W(0x090004c0U, 0x00002600U, 0x00003f00U);
-        W(0x090004c0U, 0x00000026U, 0x0000003fU);
-        W(0x090004c0U, 0x1e000000U, 0x3f000000U);
-        W(0x090004c0U, 0x001e0000U, 0x003f0000U);
-
-        W(0x090004c4U, 0x00002600U, 0x00003f00U);
-        W(0x090004c4U, 0x00000026U, 0x0000003fU);
-
-        W(0x1100053cU, 0x00001e00U, 0x00003f00U);
-        W(0x1100053cU, 0x0000001eU, 0x0000003fU);
-        W(0x1100053cU, 0x1e000000U, 0x3f000000U);
-        W(0x1100053cU, 0x001e0000U, 0x003f0000U);
-
-        W(0x11000544U, 0x00001e00U, 0x00003f00U);
-        W(0x11000544U, 0x0000001eU, 0x0000003fU);
-
-        W(0x190005bcU, 0x00001e00U, 0x00003f00U);
-        W(0x190005bcU, 0x0000001eU, 0x0000003fU);
-        W(0x190005bcU, 0x1e000000U, 0x3f000000U);
-        W(0x190005bcU, 0x001e0000U, 0x003f0000U);
-
-        W(0x190005c4U, 0x00001e00U, 0x00003f00U);
-        W(0x190005c4U, 0x0000001eU, 0x0000003fU);
-    }
+    W(0x190005c4U, 0x00001e00U, 0x00003f00U);
+    W(0x190005c4U, 0x00000026U, 0x0000003fU);
 
     W(0x012010d0U, 0x0000000dU, 0x0000001fU);
     W(0x012010d0U, 0x000001a0U, 0x000003e0U);
@@ -1030,8 +998,6 @@ U32 DramcWriteLeveling(void *ctx)
     U8 fail;
     U8 state[4] = {0};
     U8 settle[4] = {0};
-    U8 confirm_c[4] = {0};
-    U8 confirm_d[4] = {0};
     U8 pass_or_result[4] = {0};
     S32 saved_pos[4] = {0};
 
@@ -1085,9 +1051,9 @@ U32 DramcWriteLeveling(void *ctx)
     data_width = raw_u32(ctx, 0x44);
     lane_count = data_width >> 3;
     for (lane = 0; lane < lane_count; lane++)
-        wrlevel_dqs_final_delay[lane + rank * 4U] = 0;
+        wrlevel_dqs_final_delay[lane + rank * 2U] = 0;
 
-    done_mask = (data_width == 0x10U) ? 0xfcU : 0xf0U;
+    done_mask = (data_width == 16U) ? 0xfcU : 0xfeU;
     coarse_step = sweep_range >> 5;
 
     for (round = 0;;) {
@@ -1103,8 +1069,8 @@ U32 DramcWriteLeveling(void *ctx)
 
             vIO32WriteMsk_All(ctx, 0x096009a0U, v, 0x3f000000U);
         } else {
-            vIO32WriteMsk_All(ctx, 0x11600a20U, 0, 0x3f000000U);
-            vIO32WriteMsk_All(ctx, 0x19600aa0U, 0, 0x3f000000U);
+            vIO32WriteMsk_All(ctx, 0x11600a20U, round << 24, 0x3f000000U);
+            vIO32WriteMsk_All(ctx, 0x19600aa0U, round << 24, 0x3f000000U);
         }
 
         vIO32WriteMsk(ctx, 0x14cU, 0x80U, 0x80U);
@@ -1118,84 +1084,24 @@ U32 DramcWriteLeveling(void *ctx)
             U32 sample = (live_bits >> lane) & 1U;
             U32 lane_bit = 1U << lane;
 
-            if (pkg_type != 0U) {
-                switch (state[lane]) {
-                case 0:
-                    state[lane] = sample ? 2U : 1U;
-                    break;
-                case 1:
-                    if (sample) {
-                        saved_pos[lane] = (S32)round;
-                        state[lane] = 3;
-                    }
-                    break;
-                case 2:
-                    if (!sample)
-                        state[lane] = 4;
-                    break;
-                case 3:
-                    if (!sample) {
-                        confirm_c[lane] = 0;
-                        state[lane] = 1;
-                    } else {
-                        U32 metric = (U32)confirm_c[lane] * step_mult;
+            if (state[lane] == 0U) {
+                if (!sample) {
+                    settle[lane]++;
+                    if (settle[lane] > 16U)
+                        state[lane] = 1U;
+                }
+            } else if (sample) {
+                state[lane]++;
+            }
 
-                        if (metric > 7U ||
-                            (round == 0xbfU && confirm_c[lane] > 1U)) {
-                            pass_or_result[lane]++;
-                            if (pass_or_result[lane] > 1U) {
-                                wrlevel_dqs_final_delay[lane + rank * 4U] =
-                                    saved_pos[lane];
-                                state[lane] = 5;
-                            } else {
-                                state[lane] = 2;
-                                confirm_c[lane] = 0;
-                            }
-                        } else {
-                            confirm_c[lane]++;
-                        }
-                    }
-                    break;
-                case 4:
-                    if (sample) {
-                        confirm_d[lane] = 0;
-                        state[lane] = 2;
-                    } else {
-                        U32 metric = (U32)confirm_d[lane] * step_mult;
+            if (!(done_mask & lane_bit)) {
+                U32 metric = (U32)state[lane] * step_mult;
 
-                        if (metric > 7U)
-                            state[lane] = 1;
-                        else
-                            confirm_d[lane]++;
-                    }
-                    break;
-                case 5:
+                if (metric > 7U ||
+                    (round == 0xbfU && state[lane] > 1U)) {
                     done_mask |= lane_bit;
-                    break;
-                default:
-                    printf("byte_%d is broken", lane);
-                    break;
-                }
-            } else {
-                if (state[lane] == 0U) {
-                    if (!sample) {
-                        settle[lane]++;
-                        if (settle[lane] > 16U)
-                            state[lane] = 1U;
-                    }
-                } else if (sample) {
-                    state[lane]++;
-                }
-
-                if (!(done_mask & lane_bit)) {
-                    U32 metric = (U32)state[lane] * step_mult;
-
-                    if (metric > 7U ||
-                        (round == 0xbfU && state[lane] > 1U)) {
-                        done_mask |= lane_bit;
-                        wrlevel_dqs_final_delay[lane + rank * 4U] =
-                            (S32)round - (S32)(step_mult * (state[lane] - 2U));
-                    }
+                    wrlevel_dqs_final_delay[lane + rank * 2U] =
+                        (S32)round - (S32)(step_mult * (state[lane] - 2U));
                 }
             }
         }
@@ -1224,7 +1130,7 @@ U32 DramcWriteLeveling(void *ctx)
     DramcRestoreMixedRG(ctx, mixed_rg, 3, 1);
 
     for (lane = 0; lane < lane_count; lane++) {
-        S32 *slot = &wrlevel_dqs_final_delay[lane + rank * 4U];
+        S32 *slot = &wrlevel_dqs_final_delay[lane + rank * 2U];
 
         if (*slot >= (S32)sweep_range) {
             S32 shift = (*slot / (S32)sweep_range) * (S32)coarse_step;
@@ -1397,7 +1303,7 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
     for (;;) {
         U32 lane_loop_done = 0;
 
-        for (inner_pos = 0; inner_pos <= 0x1fU; inner_pos++) {
+        for (inner_pos = 0; inner_pos <= 0x1fU; inner_pos += 4U) {
             U32 v;
 
             v = ((U32)outer_pos) | (((U32)inner_pos) << 16);
@@ -1414,7 +1320,7 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
             vIO32WriteMsk_All(ctx, 0x01000668U, 0x400000U, 0x400000U);
             udelay(1);
             vIO32WriteMsk_All(ctx, 0x01000668U, 0, 0x400000U);
-            DramcEngine2Run(ctx, 1, 0);
+            DramcEngine2Run(ctx, 1, 1);
 
             rank = raw_u32(ctx, 0xc);
             if (rank == 0U) {
@@ -1454,20 +1360,20 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
                 S32 prev;
 
                 if (lane == 0U) {
-                    hw0[0] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x10) & 1U);
-                    hw1[0] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x11) & 1U);
+                    hw0[0] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x10) & 1U);
+                    hw1[0] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x11) & 1U);
                 } else if (lane == 1U) {
-                    hw0[1] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x10) & 1U);
-                    hw1[1] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x11) & 1U);
+                    hw0[1] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x10) & 1U);
+                    hw1[1] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x11) & 1U);
                 } else if (lane == 2U) {
                     __meta_backup_and_set(ctx, 0, 1);
-                    hw0[2] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x10) & 1U);
-                    hw1[2] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x11) & 1U);
+                    hw0[2] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x10) & 1U);
+                    hw1[2] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x11) & 1U);
                     __meta_restore(ctx, 0);
                 } else {
                     __meta_backup_and_set(ctx, 0, 1);
-                    hw0[3] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x10) & 1U);
-                    hw1[3] = (U8)((u4Dram_Register_Read(ctx, 0x01800198U) >> 0x11) & 1U);
+                    hw0[3] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x10) & 1U);
+                    hw1[3] = (U8)((u4Dram_Register_Read(ctx, 0x0180019cU) >> 0x11) & 1U);
                     __meta_restore(ctx, 0);
                 }
 
@@ -1554,37 +1460,28 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
              * ever reached for is data_width==0x10 with outer_pos==0).
              */
             for (lane = 0; lane < lane_count; lane++) {
-                if (lane < outer_pos) {
-                    if (((done_mask >> lane) & 1U) != 0U)
-                        continue;
-                    if (flags[lane] != 0U || vphy_read[lane] != (S32)lane) {
-                        prev_state[lane] = 0;
-                        status[lane] = 0;
-                        continue;
-                    }
-                    if (prev_state[lane] == 4) {
-                        U32 combined = (U32)saved_inner[lane] +
-                                       (((U32)confirm_d[lane] * 4U) >> 1);
-                        U32 q, r;
+                if (((done_mask >> lane) & 1U) != 0U)
+                    continue;
+                if (flags[lane] != 0U || vphy_read[lane] != 0x2323) {
+                    status[lane] = 0;
+                    continue;
+                }
+                if (status[lane] == 4) {
+                    U32 combined = (U32)saved_inner[lane] +
+                                   (((U32)confirm_d[lane] * 4U) >> 1);
+                    U32 q, r;
 
-                        combined &= 0xffU;
-                        q = combined / 0x20U;
-                        r = combined - q * 0x20U;
-                        result_hi[lane] = (U8)r;
-                        saved_outer[lane] = (U8)(q + saved_outer[lane]);
-                        result_lo[lane] = saved_outer[lane];
-                        done_mask |= 1U << lane;
+                    combined &= 0xffU;
+                    q = combined / 0x20U;
+                    r = combined - q * 0x20U;
+                    result_hi[lane] = (U8)r;
+                    saved_outer[lane] = (U8)(q + saved_outer[lane]);
+                    result_lo[lane] = saved_outer[lane];
+                    done_mask |= 1U << lane;
 
-                        if ((data_width == 0x10U && done_mask == 0x3U) ||
-                            (data_width == 0x20U && done_mask == 0xfU)) {
-                            lane_loop_done = 1;
-                            break;
-                        }
-                    }
-                } else {
-                    if (data_width == 0x10U || data_width == 0x20U) {
-                        if (done_mask == (data_width == 0x10U ? 0x3U : 0xfU))
-                            lane_loop_done = 1;
+                    if ((data_width == 0x10U && done_mask == 0x3U) ||
+                        (data_width == 0x08U && done_mask == 0x1U)) {
+                        lane_loop_done = 1;
                         break;
                     }
                 }
@@ -2393,10 +2290,6 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
      */
     (void)u4Dram_Register_Read(ctx, 0x11600a08U);
     (void)u4Dram_Register_Read(ctx, 0x19600a88U);
-    __meta_backup_and_set(ctx, 1, 0);
-    (void)u4Dram_Register_Read(ctx, 0x11600a08U);
-    (void)u4Dram_Register_Read(ctx, 0x19600a88U);
-    __meta_restore(ctx, 0);
 
     if (mode_sel == 1U)
         vAutoRefreshSwitch(ctx, mode_sel);

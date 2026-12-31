@@ -10,7 +10,6 @@
 
 extern void *DV_p[];
 extern U32 MEM_TYPE;
-extern U32 pkg_type;
 extern U8 DUTTopSetGlobal[];
 extern U8 DUTShufConfigGlobal[];
 

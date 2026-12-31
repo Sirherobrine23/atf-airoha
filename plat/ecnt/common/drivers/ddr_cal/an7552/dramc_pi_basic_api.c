@@ -424,37 +424,17 @@ static void aphy_finish_by_ddr_type(void *ctx, U32 type)
     }
 }
 
-extern U32 pkg_type;
 extern U32 ddr_type;
 
 void APHY_RG_Setting_Before_K(void *ctx)
 {
     U8 old_channel;
-    U32 pkg;
 
     printf("APHY RG Setting\n");
     old_channel = vGetPHY2ChannelMapping(ctx);
     vSetPHY2ChannelMapping(ctx, 0);
     vPhyByteIO32WriteMsk(ctx, 0x01000044U, 0x8000U, 0xe000U);
     vPhyByteWriteFldAlign(ctx, 0x090004d8U, 0x180U, 0, 0);
-
-    pkg = pkg_type;
-    if (pkg == 1U) {
-        vPhyByteWriteFldAlign(ctx, 0x11200f0cU, 0x28U, 0, 0);
-        vPhyByteWriteFldAlign(ctx, 0x19200f8cU, 0x28U, 0, 0);
-        vPhyByteWriteFldAlign(ctx, 0x09200e8cU, 0x28U, 0, 0);
-        vSetPHY2ChannelMapping(ctx, 1);
-        vPhyByteWriteFldAlign(ctx, 0x09200e8cU, 0x28U, 0, 0);
-        vSetPHY2ChannelMapping(ctx, 0);
-        vPhyByteIO32WriteMsk(ctx, 0x91200ef4U, 0x300U, 0x3f00U);
-        vPhyByteIO32WriteMsk(ctx, 0x99200f74U, 0x300U, 0x3f00U);
-        vSetPHY2ChannelMapping(ctx, old_channel);
-        return;
-    }
-    if (pkg != 0U) {
-        vSetPHY2ChannelMapping(ctx, old_channel);
-        return;
-    }
 
     vPhyByteWriteFldAlign(ctx, 0x11200f0cU, 0x48U, 0, 0);
     vPhyByteWriteFldAlign(ctx, 0x19200f8cU, 0x48U, 0, 0);

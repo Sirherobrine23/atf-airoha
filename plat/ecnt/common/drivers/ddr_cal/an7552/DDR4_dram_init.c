@@ -10,8 +10,6 @@ extern void udelay(U32 usec);
 extern U16 gMRVal[];
 extern U8 DV_p[];
 
-extern U32 pkg_type;
-
 void DDR4_MRS(void *ctx, U32 mr, U32 value, U32 rank)
 {
     DramcModeRegWriteByRank(ctx, (U8)rank, (U8)mr, (U16)value);
@@ -24,7 +22,7 @@ void DDR4_SWZQ(void *ctx, U32 rank)
 
 void PC4_dram_init_single_rank(void *ctx, const U8 cfg[9], U32 rank)
 {
-    U16 mr2 = ((cfg[0] << 3) & 0x38U) | ((pkg_type == 1U ? 0U : 4U) << 9);
+    U16 mr2 = (cfg[0] << 3) & 0x38U;
     U16 mr1 = ((cfg[4] << 3) & 0x18U) | 0x101U;
     U16 mr3 = 0x200U;
     U16 mr4 = 0x800U;

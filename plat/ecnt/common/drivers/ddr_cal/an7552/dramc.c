@@ -79,7 +79,7 @@ void Init_Dram_Ctx_By_Type(void *ctx, U32 type)
 
 	if (is_ddr3_family(ctx)) {
 		gFreqTblSize = 2U;
-		gFreqTbl = (gpio_31 == 1U) ? gFreqTbl_DDR3[1] : gFreqTbl_DDR3[0];
+		gFreqTbl = (ddr_strap_b7 == 1U) ? gFreqTbl_DDR3[1] : gFreqTbl_DDR3[0];
 		if (raw_u8(ctx, 0xbdU) == 1U) {
 			printf("Set ddr-1333 for power saving\n");
 			gFreqTbl[0] = 13U;
@@ -90,7 +90,7 @@ void Init_Dram_Ctx_By_Type(void *ctx, U32 type)
 
 	if (is_ddr4_family(ctx)) {
 		gFreqTblSize = 6U;
-		gFreqTbl = (gpio_31 == 1U) ? gFreqTbl_DDR4[1] : gFreqTbl_DDR4[0];
+		gFreqTbl = (ddr_strap_b7 == 1U) ? gFreqTbl_DDR4[1] : gFreqTbl_DDR4[0];
 		if (raw_u8(ctx, 0xbdU) == 1U) {
 			printf("Set ddr-1600 for power saving\n");
 			gFreqTbl[0] = 6U;
@@ -221,6 +221,7 @@ U64 dramc_main(void)
 
 	if ((*mmio32(BOOT_REG) & 1U) != 0U) {
 		gpio_31 = (strap >> 5) & 1U;
+		ddr_type = gpio_31;
 		gpio_32 = (strap >> 6) & 1U;
 		ddr_strap_b7 = (strap >> 7) & 1U;
 
