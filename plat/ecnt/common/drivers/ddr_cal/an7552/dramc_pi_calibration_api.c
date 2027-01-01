@@ -426,7 +426,7 @@ void DramcImpedanceSetValue(void *ctx, U32 code, U32 bit5, U32 type)
     } else if (type == 3U) {
         DramcImpedanceDrvSetRG(ctx, 0x012010d0U, 0x500U, code, bit5, type);
         DramcImpedanceDrvSetRG(ctx, 0x012010d0U, 0x50aU, code, bit5, type);
-        DramcImpedanceDrvSetRG(ctx, 0x012010d4U, 0x514U, code, bit5, type);
+        DramcImpedanceDrvSetRG(ctx, 0x012010d0U, 0x514U, code, bit5, type);
         DramcImpedanceDrvSetRG(ctx, 0x012010d4U, 0x500U, code, bit5, type);
         DramcImpedanceDrvSetRG(ctx, 0x012010d4U, 0x50aU, code, bit5, type);
         DramcImpedanceDrvSetRG(ctx, 0x012010d4U, 0x514U, code, bit5, type);
@@ -1077,8 +1077,13 @@ U32 DramcWriteLeveling(void *ctx)
         vIO32WriteMsk(ctx, 0x14cU, 0, 0x80U);
         udelay(1);
 
-        live_bits = u4Dram_Register_Read(ctx, 0x01800180U) &
-                    ((1U << lane_count) - 1U);
+        {
+            U32 raw_wl = u4Dram_Register_Read(ctx, 0x01800180U);
+
+            live_bits = 0U;
+            for (lane = 0; lane < lane_count; lane++)
+                live_bits |= ((raw_wl >> (lane * 8U)) & 1U) << lane;
+        }
 
         for (lane = 0; lane < lane_count; lane++) {
             U32 sample = (live_bits >> lane) & 1U;
@@ -1087,7 +1092,7 @@ U32 DramcWriteLeveling(void *ctx)
             if (state[lane] == 0U) {
                 if (!sample) {
                     settle[lane]++;
-                    if (settle[lane] > 16U)
+                    if ((U32)settle[lane] * step_mult > 16U)
                         state[lane] = 1U;
                 }
             } else if (sample) {
@@ -1236,11 +1241,10 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
     U8 confirm_d[4] = {0};
     U8 saved_outer[4] = {0};
     U8 saved_inner[4] = {0};
-    S32 state[4] = {0};
-    S32 state_latched[4] = {0};
-    S32 prev_state[4] = {0};
-    S32 status[4] = {0};
-    (void)status;
+    S32 raw_state[4] = {0};
+    S32 last_raw_state[4] = {0};
+    S32 fsm_state[4] = {0};
+    S32 next_state[4] = {0};
     U8 result_lo[4] = {0};
     U8 result_hi[4] = {0};
 
@@ -1380,59 +1384,61 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
                 /* Matches the vendor's own two is_ddr4_family() calls
                  * here (verified via relocations), computed once per
                  * lane up front rather than inside the switch below. */
+                thresh18 = is_ddr4_family(ctx) ? 0x2cU : 0x10U;
                 thresh1c = is_ddr4_family(ctx) ? 0x20U : 0x10U;
-                thresh18 = is_ddr4_family(ctx) ? 0x10U : 0x2cU;
 
                 combo = (U32)(S8)(hw1[lane] | (U32)(hw0[lane] << 1));
-                state[lane] = (combo > 3U) ? 0 : (S32)(4U - combo);
+                raw_state[lane] = (combo > 3U) ? 0 : (S32)(4U - combo);
 
-                prev = prev_state[lane];
+                prev = fsm_state[lane];
                 if (prev <= 3) {
                     switch (prev) {
                     case 0:
-                        if (state[lane] == 1) {
+                        if (raw_state[lane] == 1) {
                             armed[lane] = 1;
+                            next_state[lane] = 1;
                             confirm_c[lane] = 0;
                             confirm_d[lane] = 1;
                         }
                         break;
                     case 1:
-                        if (state[lane] == 1) {
+                        if (raw_state[lane] == 1) {
                             armed[lane]++;
                             saved_outer[lane] = outer_pos;
                             saved_inner[lane] = inner_pos;
-                            if ((U32)armed[lane] * 4U > 7U ||
-                                (U32)armed[lane] * 4U >= thresh18)
-                                status[lane] = 2;
+                            if ((S32)((U32)armed[lane] * 4U) >= (S32)thresh18)
+                                next_state[lane] = 2;
                         } else {
-                            state[lane] = 0;
+                            next_state[lane] = 0;
                         }
                         break;
                     case 2:
-                        if (state[lane] == 1) {
+                        if (raw_state[lane] == 1) {
                             saved_outer[lane] = outer_pos;
                             saved_inner[lane] = inner_pos;
                             confirm_d[lane] = 1;
-                        } else if (state[lane] == 2) {
+                        } else if (raw_state[lane] == 2) {
                             confirm_d[lane]++;
-                        } else if (state[lane] == 4) {
-                            state[lane] = 3;
+                        } else if (raw_state[lane] == 4) {
+                            next_state[lane] = 3;
                             confirm_c[lane] = 1;
                             r_filter_count[lane] = 0;
                         } else {
-                            state[lane] = 0;
+                            next_state[lane] = 0;
                         }
                         break;
                     case 3:
                         r_filter_count[lane]++;
-                        if (state[lane] == 4) {
+                        if (raw_state[lane] == 4) {
                             confirm_c[lane]++;
-                            if ((U32)confirm_c[lane] * 4U >= thresh1c)
-                                status[lane] = 4;
-                        } else if (state[lane] == 3) {
-                            state[lane] = 0;
-                        } else if ((U32)r_filter_count[lane] * 4U > 15U) {
-                            state[lane] = 0;
+                            if ((S32)((U32)confirm_c[lane] * 4U) >= (S32)thresh1c)
+                                next_state[lane] = 4;
+                        } else if (raw_state[lane] == 3) {
+                            next_state[lane] = 0;
+                        } else {
+                            confirm_c[lane] = 0;
+                            if ((S32)((U32)r_filter_count[lane] * 4U) > 15)
+                                next_state[lane] = 0;
                         }
                         break;
                     default:
@@ -1440,8 +1446,8 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
                     }
                 }
 
-                prev_state[lane] = state[lane];
-                state_latched[lane] = state[lane];
+                fsm_state[lane] = next_state[lane];
+                last_raw_state[lane] = raw_state[lane];
             }
 
             /*
@@ -1463,10 +1469,10 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
                 if (((done_mask >> lane) & 1U) != 0U)
                     continue;
                 if (flags[lane] != 0U || vphy_read[lane] != 0x2323) {
-                    status[lane] = 0;
+                    fsm_state[lane] = 0;
                     continue;
                 }
-                if (status[lane] == 4) {
+                if (fsm_state[lane] == 4) {
                     U32 combined = (U32)saved_inner[lane] +
                                    (((U32)confirm_d[lane] * 4U) >> 1);
                     U32 q, r;
@@ -1498,6 +1504,17 @@ U32 dramc_rx_dqs_gating_cal(void *ctx)
             break;
     }
 
+    {
+        U32 any_fail = 0U;
+
+        for (lane = 0; lane < lane_count; lane++) {
+            if (((done_mask >> lane) & 1U) == 0U)
+                any_fail = 1U;
+        }
+        if (any_fail == 0U)
+            vSetCalibrationResult(ctx, 8U, 0U);
+    }
+
 commit:
     DramcEngine2End(ctx);
     {
@@ -1523,7 +1540,7 @@ commit:
 
     DramcRestoreRegisters(ctx, regs, 4, 1);
     DramPhyReset(ctx);
-    (void)state_latched;
+    (void)last_raw_state;
     return 0;
 }
 
@@ -1819,7 +1836,7 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
                 } else if (bufA[bit].end == 0x7fff) {
                     if (fail)
                         bufA[bit].end = (S16)(uiDelay - (S32)step);
-                    else if ((U32)uiDelay > search_limit - step)
+                    else if ((U32)uiDelay >= search_limit - step)
                         bufA[bit].end = (S16)uiDelay;
 
                     if (bufA[bit].end != 0x7fff) {
@@ -1838,8 +1855,9 @@ U32 DramcTxWindowPerbitCal(void *ctx, U8 cal_type, U8 vref_scan_enable)
                 }
             }
 
-            if ((data_width == 0x20U && (done_mask + 1U) == 0U) ||
-                (data_width == 0x10U && done_mask == 0xffffU)) {
+            if ((data_width == 0x08U && done_mask == 0xffU) ||
+                (data_width == 0x10U && done_mask == 0xffffU) ||
+                (data_width == 0x20U && (done_mask + 1U) == 0U)) {
                 vSetCalibrationResult(ctx, 0xb, 0);
                 break;
             }
@@ -2232,10 +2250,14 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
     U32 step;
     U32 outer, lane, bit;
 
-    per_lane_cfg[0] = 0xe;
-    per_lane_cfg[1] = 0xe;
-    per_lane_cfg[2] = 0xe;
-    per_lane_cfg[3] = 0xe;
+    per_lane_cfg[0] = 0xffU;
+    per_lane_cfg[1] = 0xffU;
+    per_lane_cfg[2] = 0xffU;
+    per_lane_cfg[3] = 0xffU;
+    lane_best_choice[0] = 0x0eU;
+    lane_best_choice[1] = 0x0eU;
+    lane_best_choice[2] = 0x0eU;
+    lane_best_choice[3] = 0x0eU;
     for (bit = 0; bit < 32U; bit++)
         best[bit].delta = 0;
 
@@ -2285,8 +2307,8 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
                 per_lane_cfg[lane] = custom_delay[lane];
             scan_rounds_limit = 0;
         }
-        vIO32WriteMsk_All(ctx, 0x11000508U, 0, 0x10000U);
-        vIO32WriteMsk_All(ctx, 0x19000588U, 0, 0x10000U);
+        vIO32WriteMsk_All(ctx, 0x11000508U, 0x10000U, 0x10000U);
+        vIO32WriteMsk_All(ctx, 0x19000588U, 0x10000U, 0x10000U);
     } else {
         scan_rounds_limit = 0;
     }
@@ -2324,22 +2346,24 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
         S32 sweep_end_minus_step;
 
         /* Apply this candidate's per-lane initial delays. */
-        any_ff = 0;
-        for (lane = 0; lane < (data_width >> 3); lane++) {
-            if (per_lane_cfg[lane] == 0xffU)
-                any_ff = 1;
-        }
-        if (any_ff) {
-            vIO32WriteMsk_All(ctx, 0x91200eecU, outer, 0x3fU);
-            vIO32WriteMsk_All(ctx, 0x99200f6cU, outer, 0x3fU);
-        } else {
-            vIO32WriteMsk(ctx, 0x91200eecU, per_lane_cfg[0], 0x3fU);
-            vIO32WriteMsk(ctx, 0x99200f6cU, per_lane_cfg[1], 0x3fU);
-            if (data_width == 0x20U) {
-                __meta_backup_and_set(ctx, 1, 0);
-                vIO32WriteMsk(ctx, 0x91200eecU, per_lane_cfg[2], 0x3fU);
-                vIO32WriteMsk(ctx, 0x99200f6cU, per_lane_cfg[3], 0x3fU);
-                __meta_restore(ctx, 0);
+        if (apply_reg_writes != 0U) {
+            any_ff = 0;
+            for (lane = 0; lane < (data_width >> 3); lane++) {
+                if (per_lane_cfg[lane] == 0xffU)
+                    any_ff = 1;
+            }
+            if (any_ff) {
+                vIO32WriteMsk_All(ctx, 0x91200eecU, outer, 0x3fU);
+                vIO32WriteMsk_All(ctx, 0x99200f6cU, outer, 0x3fU);
+            } else {
+                vIO32WriteMsk(ctx, 0x91200eecU, per_lane_cfg[0], 0x3fU);
+                vIO32WriteMsk(ctx, 0x99200f6cU, per_lane_cfg[1], 0x3fU);
+                if (data_width == 0x20U) {
+                    __meta_backup_and_set(ctx, 1, 0);
+                    vIO32WriteMsk(ctx, 0x91200eecU, per_lane_cfg[2], 0x3fU);
+                    vIO32WriteMsk(ctx, 0x99200f6cU, per_lane_cfg[3], 0x3fU);
+                    __meta_restore(ctx, 0);
+                }
             }
         }
 
@@ -2447,20 +2471,18 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
                 U32 all_bits_mask = (data_width == 0x20U) ? 0xffffffffU : 0xffffU;
 
                 if (done_mask == all_bits_mask) {
-                    if (mode_sel == 1U)
-                        vSetCalibrationResult(ctx, 0xd, 0);
-                    if ((all_bits_mask & ~fail_bitmap) != 0U)
-                        goto rx_all_done;
+                    if (mode_sel == 0U)
+                        vSetCalibrationResult(ctx, 9U, 0U);
+                    else
+                        vSetCalibrationResult(ctx, 0xdU, 0U);
+                    if ((apply_reg_writes == 0U || eyescan_flag != 0U) &&
+                        (fail_bitmap & all_bits_mask) == all_bits_mask)
+                        break;
                 }
             }
             uiDelay += (S32)step;
         }
         goto rx_sweep_exhausted;
-
-    rx_all_done:
-        if (first_open_cached)
-            s2RxDelayPreCal = (S16)s2_local;
-        break;
 
     rx_sweep_exhausted:
         if (first_open_cached)
@@ -2499,11 +2521,15 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
                 better = 0;
 
             if (better) {
+                U32 base_bit = lane * 8U;
+
                 lane_best_min[lane] = lane_min_width[lane];
                 lane_best_sum[lane] = lane_sum[lane];
                 lane_best_choice[lane] = (per_lane_cfg[lane] == 0xffU)
                                              ? (U16)outer
                                              : (U16)per_lane_cfg[lane];
+                for (bit = base_bit; bit < base_bit + 8U; bit++)
+                    best[bit].delta = (S16)(((S32)best[bit].start + (S32)best[bit].end) >> 1);
             }
         }
 
@@ -2517,7 +2543,7 @@ U32 DramcRxWindowPerbitCal(void *ctx, U8 mode_sel, const U8 *custom_delay)
             U32 pct0 = (95U * lane_best_sum[0]) / 100U;
             U32 pct1 = (95U * lane_best_sum[1]) / 100U;
 
-            if (lane_sum[0] < pct0 && lane_sum[1] < pct1 && eyescan_flag != 0U)
+            if (lane_sum[0] < pct0 && lane_sum[1] < pct1 && eyescan_flag == 0U)
                 break;
         }
         if (outer >= scan_rounds_limit)
