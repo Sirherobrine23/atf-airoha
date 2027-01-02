@@ -103,7 +103,9 @@ $(eval $(call add_define,TCSUPPORT_CPU_AN7552))
 $(eval $(call add_define,TCSUPPORT_CPU_EN7523))
 $(eval $(call add_define,TCSUPPORT_CPU_EN7512))
 $(eval $(call add_define,TCSUPPORT_CPU_ARMV8))
+ifneq ($(strip $(TCSUPPORT_UBOOT_64BIT)),)
 $(eval $(call add_define,TCSUPPORT_UBOOT_64BIT))
+endif
 endif
 ifneq ($(strip $(TCSUPPORT_DUAL_KEY)),)
 $(eval $(call add_define,TCSUPPORT_DUAL_KEY))
